@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modular Button Showcase</title>
+    <!-- Tailwind CSS solely for high-level dashboard layout wrappers -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<div class="min-h-screen bg-slate-950 text-slate-100 font-['Inter'] p-6 md:p-12">
+    
+    <!-- Top Header -->
+    <div class="max-w-7xl mx-auto mb-12 text-center">
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-pink-500 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
+            Modular UI Button Vault
+        </h1>
+        <p class="text-slate-400 text-sm mt-2">10 Distinct buttons with fully isolated HTML, Scoped CSS, and Encapsulated JS handlers</p>
+    </div>
+
+
+
+    <!-- Notification Toast Container -->
+    <div id="toast-vault" class="fixed bottom-6 right-6 z-50 pointer-events-none"></div>
+
+
+
+    <!-- Grid Container -->
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+
+
+
+        <!-- ==================== BUTTON 1: NEON PULSE ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-neon-box {
+                    background: linear-gradient(135deg, #FF007A 0%, #7A00FF 100%);
+                    box-shadow: 0 0 15px rgba(255, 0, 122, 0.4);
+                    transition: all 0.3s ease;
+                }
+                .btn-neon-box:hover {
+                    box-shadow: 0 0 30px rgba(255, 0, 122, 0.8), 0 0 50px rgba(122, 0, 255, 0.5);
+                    transform: translateY(-2px);
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-pink-400 bg-pink-500/10 px-2 py-1 rounded border border-pink-500/20 uppercase tracking-widest">01. Neon Pulse</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-1" class="btn-neon-box px-5 py-3 rounded-xl font-bold text-white text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-fire text-amber-300"></i>
+                    <span>Ignite Core</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Vibrant multi-layered glow feedback.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-1');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Neon Pulse Activated!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 2: LIQUID FILL ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-liquid-box {
+                    position: relative;
+                    overflow: hidden;
+                    border: 2px solid #00F2FE;
+                    color: #00F2FE;
+                    background: transparent;
+                    transition: color 0.4s ease;
+                    z-index: 1;
+                }
+                .btn-liquid-box::before {
+                    content: '';
+                    position: absolute;
+                    bottom: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 0%;
+                    background: linear-gradient(135deg, #4FACFE 0%, #00F2FE 100%);
+                    transition: height 0.4s cubic-bezier(0.77, 0, 0.175, 1);
+                    z-index: -1;
+                }
+                .btn-liquid-box:hover {
+                    color: #0b0f19;
+                }
+                .btn-liquid-box:hover::before {
+                    height: 100%;
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-2 py-1 rounded border border-cyan-500/20 uppercase tracking-widest">02. Liquid Fill</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-2" class="btn-liquid-box px-5 py-3 rounded-xl font-bold text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-droplet"></i>
+                    <span>Fluid Hover</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Bottom-up background transition.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-2');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Liquid Fill Triggered!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 3: 3D PRESS ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-3d-box {
+                    background: #1f293d;
+                    box-shadow: 5px 5px 10px #101622, -5px -5px 10px #2e3c58;
+                    color: #38bdf8;
+                    border: 1px solid rgba(56, 189, 248, 0.1);
+                    transition: all 0.15s ease;
+                }
+                .btn-3d-box:active {
+                    box-shadow: inset 2px 2px 5px #101622, inset -2px -2px 5px #2e3c58;
+                    transform: translateY(2px);
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-sky-400 bg-sky-500/10 px-2 py-1 rounded border border-sky-500/20 uppercase tracking-widest">03. 3D Press</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-3" class="btn-3d-box px-5 py-3 rounded-xl font-bold text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span>Press Depth</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Neumorphic physical tactile inset.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-3');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('3D Neumorphic Button Pressed!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 4: GRADIENT BORDER ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-grad-container {
+                    position: relative;
+                    background: #111827;
+                    border-radius: 9999px;
+                    z-index: 1;
+                }
+                .btn-grad-container::before {
+                    content: '';
+                    position: absolute;
+                    inset: -2px;
+                    background: linear-gradient(60deg, #f72585, #7209b7, #4cc9f0);
+                    border-radius: 9999px;
+                    z-index: -1;
+                    background-size: 300% 300%;
+                    animation: borderRotate 4s ease infinite;
+                }
+                @keyframes borderRotate {
+                    0% { background-position: 0% 50%; }
+                    50% { background-position: 100% 50%; }
+                    100% { background-position: 0% 50%; }
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-purple-400 bg-purple-500/10 px-2 py-1 rounded border border-purple-500/20 uppercase tracking-widest">04. Gradient Edge</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-4" class="btn-grad-container p-[2px] cursor-pointer border-0 bg-transparent">
+                    <span class="block bg-slate-950 px-5 py-2.5 rounded-full font-bold text-white text-xs flex items-center space-x-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-pink-400"></i>
+                        <span>Magic Flow</span>
+                    </span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Rotating conic gradient outline.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-4');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Gradient Border Clicked!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 5: RIPPLE EFFECT ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-ripple-box {
+                    position: relative;
+                    overflow: hidden;
+                    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+                }
+                .scoped-ripple {
+                    position: absolute;
+                    background: rgba(255, 255, 255, 0.6);
+                    border-radius: 50%;
+                    transform: scale(0);
+                    animation: scopedRippleAnim 0.6s linear;
+                    pointer-events: none;
+                }
+                @keyframes scopedRippleAnim {
+                    to { transform: scale(4); opacity: 0; }
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20 uppercase tracking-widest">05. Ripple Wave</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-5" class="btn-ripple-box px-5 py-3 rounded-xl font-bold text-white text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-water"></i>
+                    <span>Wave Click</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Coordinates-based click ripple.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-5');
+                    btn.addEventListener('click', function(e) {
+                        const circle = document.createElement('span');
+                        const diameter = Math.max(btn.clientWidth, btn.clientHeight);
+                        const radius = diameter / 2;
+                        circle.style.width = circle.style.height = `${diameter}px`;
+                        circle.style.left = `${e.clientX - btn.getBoundingClientRect().left - radius}px`;
+                        circle.style.top = `${e.clientY - btn.getBoundingClientRect().top - radius}px`;
+                        circle.classList.add('scoped-ripple');
+                        
+                        const old = btn.getElementsByClassName('scoped-ripple')[0];
+                        if (old) old.remove();
+                        btn.appendChild(circle);
+                        
+                        showVaultNotification('Ripple Wave Triggered!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 6: CYBERPUNK GLITCH ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-cyber-box {
+                    background: #ffe600;
+                    color: #000;
+                    font-weight: 800;
+                    box-shadow: 3px 3px 0px #ff0055;
+                    transition: all 0.1s ease;
+                }
+                .btn-cyber-box:hover {
+                    transform: translate(-1px, -1px);
+                    box-shadow: 5px 5px 0px #ff0055;
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-yellow-400 bg-yellow-500/10 px-2 py-1 rounded border border-yellow-500/20 uppercase tracking-widest">06. Cyberpunk</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-6" class="btn-cyber-box px-5 py-3 rounded-lg text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-terminal text-black"></i>
+                    <span>SYSTEM 01</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Hard offset neo-brutalist snap.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-6');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Cyberpunk System Clicked!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 7: ARROW SLIDE ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-arrow-box {
+                    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+                    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+                }
+                .btn-arrow-box .arrow-wrap {
+                    display: inline-flex;
+                    transition: transform 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+                }
+                .btn-arrow-box:hover .arrow-wrap {
+                    transform: translateX(5px);
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded border border-indigo-500/20 uppercase tracking-widest">07. Arrow Slide</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-7" class="btn-arrow-box px-5 py-3 rounded-xl font-bold text-white text-xs flex items-center space-x-3 cursor-pointer">
+                    <span>Proceed</span>
+                    <span class="arrow-wrap"><i class="fa-solid fa-arrow-right"></i></span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Spring-physics icon translation.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-7');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Arrow Slide Clicked!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 8: GLASSMORPHISM ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-glass-box {
+                    background: rgba(255, 255, 255, 0.05);
+                    backdrop-filter: blur(10px);
+                    border: 1px solid rgba(255, 255, 255, 0.15);
+                    color: #fff;
+                    transition: all 0.3s ease;
+                }
+                .btn-glass-box:hover {
+                    background: rgba(255, 255, 255, 0.15);
+                    border-color: rgba(255, 255, 255, 0.3);
+                    transform: translateY(-2px);
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-slate-300 bg-slate-700/30 px-2 py-1 rounded border border-slate-600/30 uppercase tracking-widest">08. Glassmorphism</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-8" class="btn-glass-box px-5 py-3 rounded-2xl font-medium text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-shield-halved text-cyan-400"></i>
+                    <span>Secure Vault</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Translucent backdrop blur finish.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-8');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Glassmorphism Clicked!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 9: SHAPE MORPH ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-morph-box {
+                    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+                    border-radius: 9999px;
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                    box-shadow: 0 4px 15px rgba(249, 115, 22, 0.3);
+                }
+                .btn-morph-box:hover {
+                    border-radius: 12px;
+                    letter-spacing: 1px;
+                    transform: scale(1.03);
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-orange-400 bg-orange-500/10 px-2 py-1 rounded border border-orange-500/20 uppercase tracking-widest">09. Shape Morph</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-9" class="btn-morph-box px-5 py-3 font-bold text-white text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-cube"></i>
+                    <span>Morph Radius</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Fluid pill-to-card geometry.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-9');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Shape Morph Clicked!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+        <!-- ==================== BUTTON 10: ATMOSPHERIC GLOW ==================== -->
+        <div class="button-container bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-between shadow-lg relative overflow-hidden">
+            <style>
+                .btn-atmos-box {
+                    background: #1e293b;
+                    border: 1px solid #334155;
+                    color: #f8fafc;
+                    transition: all 0.3s ease;
+                }
+                .btn-atmos-box:hover {
+                    border-color: #a855f7;
+                    background: #2e1065;
+                    box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
+                    transform: translateY(-2px);
+                }
+            </style>
+
+
+
+            <div class="w-full text-center mb-4">
+                <span class="text-[10px] font-bold text-violet-400 bg-violet-500/10 px-2 py-1 rounded border border-violet-500/20 uppercase tracking-widest">10. Deep Glow</span>
+            </div>
+
+
+
+            <div class="my-4 w-full flex justify-center">
+                <button id="btn-10" class="btn-atmos-box px-5 py-3 rounded-xl font-bold text-xs flex items-center space-x-2 cursor-pointer">
+                    <i class="fa-solid fa-meteor text-violet-400"></i>
+                    <span>Launch Aura</span>
+                </button>
+            </div>
+
+
+
+            <p class="text-[11px] text-slate-500 text-center mt-2">Elevated atmospheric violet shade.</p>
+
+
+
+            <script>
+                (function() {
+                    const btn = document.getElementById('btn-10');
+                    btn.addEventListener('click', function() {
+                        showVaultNotification('Atmospheric Glow Triggered!');
+                    });
+                })();
+            </script>
+        </div>
+
+
+
+    </div>
+
+
+
+    <!-- Global Notification Helper Script -->
+    <script>
+        function showVaultNotification(text) {
+            const container = document.getElementById('toast-vault');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto bg-slate-900 border border-slate-700 text-slate-200 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 mb-2';
+            toast.innerHTML = `
+                <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                    <i class="fa-solid fa-check text-[10px]"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xs font-bold text-white">Action Confirmed</span>
+                    <span class="text-[10px] text-slate-400">${text}</span>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+    </script>
+</div>
+</html>
+

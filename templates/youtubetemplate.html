@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Live Showcase & Trending Videos</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        yt: {
+                            red: '#FF0000',
+                            darkRed: '#CC0000',
+                            bgDark: '#0f0f0f',
+                            cardDark: '#1a1a1a',
+                            borderDark: '#2d2d2d',
+                            hoverDark: '#272727',
+                            textDark: '#f1f1f1',
+                            subtextDark: '#aaa',
+                            bgLight: '#f8f9fa',
+                            cardLight: '#ffffff',
+                            borderLight: '#e5e5e5',
+                            hoverLight: '#f2f2f2',
+                            textLight: '#0f0f0f',
+                            subtextLight: '#606060',
+                            accentBlue: '#3ea6ff'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Roboto', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=JetBrains+Mono:wght@700&display=swap');
+        
+        /* Rolling Flip Digit Counter Animation */
+        .rolling-counter {
+            font-family: 'JetBrains Mono', monospace;
+            display: inline-flex;
+            overflow: hidden;
+            line-height: 1;
+        }
+        
+        .rolling-digit {
+            position: relative;
+            display: inline-block;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .stat-glow {
+            animation: pulse-glow 0.6s ease-out;
+        }
+
+        @keyframes pulse-glow {
+            0% { text-shadow: 0 0 0 rgba(255, 0, 0, 0); transform: scale(1); }
+            50% { text-shadow: 0 0 20px rgba(255, 0, 0, 0.8), 0 0 30px rgba(255, 0, 0, 0.5); transform: scale(1.04); color: #ff3333; }
+            100% { text-shadow: 0 0 0 rgba(255, 0, 0, 0); transform: scale(1); }
+        }
+
+        /* Particle Burst canvas */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track { background: transparent; }
+        .dark ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+        .progress-bar-fill {
+            transition: width 0.1s linear;
+        }
+
+        .video-card-spotlight {
+            transition: all 0.4s ease;
+        }
+    </style>
+</head>
+<body class="bg-yt-bgLight dark:bg-yt-bgDark text-yt-textLight dark:text-yt-textDark font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="sticky top-0 z-40 bg-yt-cardLight/90 dark:bg-yt-cardDark/90 backdrop-blur-md border-b border-yt-borderLight dark:border-yt-borderDark px-4 py-3 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-3">
+            <i class="fa-brands fa-youtube text-yt-red text-3xl animate-bounce"></i>
+            <div>
+                <span class="font-black text-xl tracking-tight flex items-center gap-1.5">
+                    YouTube <span class="text-xs font-semibold px-2 py-0.5 rounded bg-yt-red text-white uppercase tracking-wider">Live Trending</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- STATS BANNER TOP OVERVIEW -->
+        <div class="hidden md:flex items-center gap-6 px-4 py-1.5 bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark rounded-full">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-users text-yt-red text-xs"></i>
+                <span class="text-xs text-yt-subtextLight dark:text-yt-subtextDark font-medium">Subscribers:</span>
+                <span id="topHeaderSubs" class="text-xs font-bold font-mono">1,248,390</span>
+            </div>
+            <div class="w-px h-3 bg-yt-borderLight dark:bg-yt-borderDark"></div>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-eye text-yt-accentBlue text-xs"></i>
+                <span class="text-xs text-yt-subtextLight dark:text-yt-subtextDark font-medium">Views:</span>
+                <span id="topHeaderViews" class="text-xs font-bold font-mono">8,942,100</span>
+            </div>
+            <div class="w-px h-3 bg-yt-borderLight dark:bg-yt-borderDark"></div>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-thumbs-up text-pink-500 text-xs"></i>
+                <span class="text-xs text-yt-subtextLight dark:text-yt-subtextDark font-medium">Likes:</span>
+                <span id="topHeaderLikes" class="text-xs font-bold font-mono">612,400</span>
+            </div>
+        </div>
+
+        <!-- SEARCH BAR IN HEADER -->
+        <div class="relative flex-1 max-w-xl mx-4">
+            <div class="relative flex items-center">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 text-yt-subtextLight dark:text-yt-subtextDark text-xs pointer-events-none"></i>
+                <input id="searchInput" type="text" placeholder="Search channels or trending videos... (Press '/' or 'Ctrl+K')" 
+                    class="w-full pl-9 pr-16 py-2 rounded-full text-xs bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark focus:outline-none focus:ring-2 focus:ring-yt-red transition-all">
+                
+                <button id="clearSearchBtn" class="hidden absolute right-10 text-yt-subtextLight dark:text-yt-subtextDark hover:text-yt-red p-1 text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <span class="hidden sm:inline-block absolute right-3 px-1.5 py-0.5 text-[9px] font-mono text-yt-subtextLight dark:text-yt-subtextDark bg-yt-hoverLight dark:bg-yt-hoverDark rounded border border-yt-borderLight dark:border-yt-borderDark">/</span>
+            </div>
+
+            <!-- SEARCH DROPDOWN / AUTOCOMPLETE -->
+            <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-2 bg-yt-cardLight dark:bg-yt-cardDark border border-yt-borderLight dark:border-yt-borderDark rounded-2xl shadow-2xl z-50 overflow-hidden divide-y divide-yt-borderLight dark:divide-yt-borderDark max-h-96 overflow-y-auto">
+                <div id="recentHistoryContainer" class="p-3">
+                    <div class="flex items-center justify-between text-[11px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase mb-2">
+                        <span>Recent Searches</span>
+                        <button id="clearHistoryBtn" class="hover:text-yt-red">Clear All</button>
+                    </div>
+                    <div id="recentHistoryList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div id="liveSearchResults" class="p-2 space-y-1"></div>
+            </div>
+        </div>
+
+        <!-- CONTROLS & THEME TOGGLE -->
+        <div class="flex items-center gap-3">
+            <!-- Audio FX Toggle -->
+            <button id="soundToggleBtn" class="p-2 rounded-full border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark transition-colors" title="Toggle Like Sound Effect">
+                <i id="soundIcon" class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+
+            <!-- Theme Toggle -->
+            <button id="themeToggleBtn" class="p-2 rounded-full border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark transition-colors" title="Toggle Light/Dark Theme">
+                <i class="fa-solid fa-moon dark:hidden text-xs"></i>
+                <i class="fa-solid fa-sun hidden dark:inline text-xs"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN BODY CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-8">
+
+        <!-- DYNAMIC SEARCH RESULTS SECTION -->
+        <section id="searchResultsSection" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-yt-borderLight dark:border-yt-borderDark pb-3">
+                <div>
+                    <h2 class="text-xl font-black tracking-tight flex items-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass text-yt-red"></i> Search Results
+                        <span id="searchResultsQuery" class="text-yt-red font-bold"></span>
+                    </h2>
+                    <p id="searchResultsCount" class="text-xs text-yt-subtextLight dark:text-yt-subtextDark">0 matches found</p>
+                </div>
+                
+                <!-- SEARCH FILTER PILLS -->
+                <div class="flex items-center gap-2">
+                    <button class="search-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-yt-red text-white" data-type="all">All Results</button>
+                    <button class="search-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark" data-type="channels">Channels</button>
+                    <button class="search-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark" data-type="videos">Videos</button>
+                    <button id="closeSearchSectionBtn" class="px-2 py-1 rounded-full text-xs text-yt-subtextLight dark:text-yt-subtextDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark"><i class="fa-solid fa-xmark"></i> Close</button>
+                </div>
+            </div>
+
+            <!-- CHANNELS SEARCH RESULTS GRID -->
+            <div id="channelResultsContainer" class="space-y-3">
+                <h3 class="text-xs font-bold uppercase text-yt-subtextLight dark:text-yt-subtextDark tracking-wider">Matching Channels</h3>
+                <div id="channelResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- VIDEOS SEARCH RESULTS GRID -->
+            <div id="videoResultsContainer" class="space-y-3">
+                <h3 class="text-xs font-bold uppercase text-yt-subtextLight dark:text-yt-subtextDark tracking-wider">Matching Videos</h3>
+                <div id="videoResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+            </div>
+
+            <!-- EMPTY SEARCH STATE -->
+            <div id="emptySearchState" class="hidden text-center py-12 space-y-3 bg-yt-cardLight dark:bg-yt-cardDark rounded-2xl border border-yt-borderLight dark:border-yt-borderDark">
+                <i class="fa-solid fa-compass-slash text-4xl text-yt-subtextLight dark:text-yt-subtextDark"></i>
+                <h3 class="font-bold text-lg">No matches found</h3>
+                <p class="text-xs text-yt-subtextLight dark:text-yt-subtextDark max-w-sm mx-auto">Try searching for keywords like "Tech", "Gaming", "Pixel", "Astra", or video titles.</p>
+                <button id="resetSearchBtn" class="px-4 py-2 bg-yt-red text-white text-xs font-bold rounded-xl hover:bg-yt-darkRed transition-colors">Reset Search</button>
+            </div>
+        </section>
+
+        <!-- LIVE METRIC COUNTERS SHOWCASE CARDS (ANIMATED INCREMENTS) -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            
+            <!-- SUBSCRIBERS CARD -->
+            <div id="subCard" class="bg-yt-cardLight dark:bg-yt-cardDark p-5 rounded-2xl border border-yt-borderLight dark:border-yt-borderDark shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-yt-red/5 text-8xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-yt-subtextLight dark:text-yt-subtextDark">Total Channel Subscribers</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold bg-yt-red/10 text-yt-red rounded-full flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-yt-red animate-ping"></span> LIVE
+                    </span>
+                </div>
+                <div class="text-3xl sm:text-4xl font-extrabold tracking-tight my-2">
+                    <span id="counterSubs" class="rolling-counter text-yt-red">1,248,390</span>
+                </div>
+                <p class="text-xs text-yt-subtextLight dark:text-yt-subtextDark flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-trend-up text-emerald-500"></i>
+                    <span id="subIncrementNotice" class="text-emerald-500 font-semibold">+1 subscriber just joined!</span>
+                </p>
+            </div>
+
+            <!-- TOTAL VIEWS CARD -->
+            <div id="viewCard" class="bg-yt-cardLight dark:bg-yt-cardDark p-5 rounded-2xl border border-yt-borderLight dark:border-yt-borderDark shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-yt-accentBlue/5 text-8xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-eye"></i>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-yt-subtextLight dark:text-yt-subtextDark">Total Showcase Views</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold bg-yt-accentBlue/10 text-yt-accentBlue rounded-full flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-yt-accentBlue animate-ping"></span> REALTIME
+                    </span>
+                </div>
+                <div class="text-3xl sm:text-4xl font-extrabold tracking-tight my-2">
+                    <span id="counterViews" class="rolling-counter text-yt-accentBlue">8,942,100</span>
+                </div>
+                <p class="text-xs text-yt-subtextLight dark:text-yt-subtextDark flex items-center gap-1">
+                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                    <span id="viewIncrementNotice" class="text-yt-textLight dark:text-yt-textDark font-medium">Incrementing dynamically</span>
+                </p>
+            </div>
+
+            <!-- TOTAL LIKES CARD -->
+            <div id="likeCard" class="bg-yt-cardLight dark:bg-yt-cardDark p-5 rounded-2xl border border-yt-borderLight dark:border-yt-borderDark shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+                <div class="absolute -right-6 -bottom-6 text-pink-500/5 text-8xl group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-heart"></i>
+                </div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-yt-subtextLight dark:text-yt-subtextDark">Total Community Likes</span>
+                    <span class="px-2 py-0.5 text-[10px] font-bold bg-pink-500/10 text-pink-500 rounded-full flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-pink-500 animate-ping"></span> ACTIVE
+                    </span>
+                </div>
+                <div class="text-3xl sm:text-4xl font-extrabold tracking-tight my-2">
+                    <span id="counterLikes" class="rolling-counter text-pink-500">612,400</span>
+                </div>
+                <p class="text-xs text-yt-subtextLight dark:text-yt-subtextDark flex items-center gap-1">
+                    <i class="fa-solid fa-heart text-pink-500"></i>
+                    <span id="likeIncrementNotice" class="text-pink-500 font-semibold">User reactions live</span>
+                </p>
+            </div>
+
+        </section>
+
+        <!-- SPOTLIGHT LIVE CAROUSEL SHOWCASE (CYCLES EVERY 5 SECONDS) -->
+        <section class="bg-yt-cardLight dark:bg-yt-cardDark rounded-2xl border border-yt-borderLight dark:border-yt-borderDark overflow-hidden shadow-xl relative">
+            
+            <!-- SPOTLIGHT HEADER & CONTROL BAR -->
+            <div class="p-4 sm:p-5 border-b border-yt-borderLight dark:border-yt-borderDark flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-yt-bgLight/50 dark:bg-yt-bgDark/50">
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-yt-red animate-pulse"></div>
+                    <h2 class="font-black text-lg tracking-tight uppercase flex items-center gap-2">
+                        <span>#1 Trending Spotlight</span>
+                        <span id="spotlightRankBadge" class="text-xs font-bold bg-yt-red text-white px-2 py-0.5 rounded-full">Rank #1</span>
+                    </h2>
+                </div>
+
+                <!-- CAROUSEL CONTROLS & TIMING PROGRESS -->
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                    <div class="flex items-center gap-1 bg-yt-cardLight dark:bg-yt-cardDark border border-yt-borderLight dark:border-yt-borderDark rounded-lg p-1">
+                        <button id="prevSpotlightBtn" class="w-8 h-8 rounded-md hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark flex items-center justify-center transition-colors" title="Previous Video">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <button id="pauseSpotlightBtn" class="w-8 h-8 rounded-md hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark flex items-center justify-center transition-colors text-yt-red" title="Pause Auto-Cycle">
+                            <i id="pauseIcon" class="fa-solid fa-pause text-xs"></i>
+                        </button>
+                        <button id="nextSpotlightBtn" class="w-8 h-8 rounded-md hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark flex items-center justify-center transition-colors" title="Next Video">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+                    <span class="text-xs font-mono font-medium text-yt-subtextLight dark:text-yt-subtextDark">Auto-scrolling: 5s</span>
+                </div>
+            </div>
+
+            <!-- PROGRESS BAR INDICATOR (5s TIMER) -->
+            <div class="w-full bg-yt-borderLight dark:bg-yt-borderDark h-1.5 relative overflow-hidden">
+                <div id="carouselProgressBar" class="progress-bar-fill h-full bg-yt-red w-0"></div>
+            </div>
+
+            <!-- SPOTLIGHT HERO SHOWCASE DISPLAY -->
+            <div id="spotlightHeroContainer" class="p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                
+                <!-- THUMBNAIL DISPLAY WITH PLAY OVERLAY -->
+                <div class="lg:col-span-7 relative group rounded-xl overflow-hidden shadow-2xl border border-yt-borderLight dark:border-yt-borderDark aspect-video">
+                    <img id="spotlightImg" src="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-4">
+                        <span id="spotlightCategoryBadge" class="bg-yt-red text-white text-xs font-bold px-2.5 py-1 rounded-md">Tech</span>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
+                        <div class="w-16 h-16 rounded-full bg-yt-red/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-play text-xl ml-1"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SPOTLIGHT METRICS & CHANNEL INFO -->
+                <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between text-xs text-yt-subtextLight dark:text-yt-subtextDark mb-2">
+                            <span id="spotlightChannel" class="font-bold text-yt-textLight dark:text-yt-textDark flex items-center gap-1.5 text-sm">
+                                <i class="fa-solid fa-circle-check text-yt-accentBlue"></i> Channel Name
+                            </span>
+                            <span id="spotlightDate">Published 2 hours ago</span>
+                        </div>
+                        <h3 id="spotlightTitle" class="text-xl sm:text-2xl font-black leading-tight tracking-tight mb-3">
+                            Video Title Placeholder
+                        </h3>
+                    </div>
+
+                    <!-- METRICS BADGES -->
+                    <div class="grid grid-cols-3 gap-2 py-3 border-y border-yt-borderLight dark:border-yt-borderDark">
+                        <div class="text-center">
+                            <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase">Views</p>
+                            <p id="spotlightViews" class="text-sm font-black font-mono text-yt-accentBlue">0</p>
+                        </div>
+                        <div class="text-center border-x border-yt-borderLight dark:border-yt-borderDark">
+                            <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase">Likes</p>
+                            <p id="spotlightLikes" class="text-sm font-black font-mono text-pink-500">0</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase">Comments</p>
+                            <p id="spotlightComments" class="text-sm font-black font-mono">0</p>
+                        </div>
+                    </div>
+
+                    <!-- INTERACTIVE ACTIONS (LIKE & SUBSCRIBE) -->
+                    <div class="flex items-center gap-3 pt-2">
+                        <!-- LIKE BUTTON -->
+                        <button id="spotlightLikeBtn" class="flex-1 py-2.5 px-4 rounded-xl border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95">
+                            <i id="spotlightHeartIcon" class="fa-solid fa-thumbs-up text-sm"></i>
+                            <span id="spotlightLikeText">Like Video</span>
+                        </button>
+
+                        <!-- SUBSCRIBE BUTTON -->
+                        <button id="spotlightSubBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-yt-red hover:bg-yt-darkRed text-white font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md">
+                            <i id="spotlightBellIcon" class="fa-solid fa-bell"></i>
+                            <span id="spotlightSubText">Subscribe</span>
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- TOP 10 TRENDING VIDEOS GRID SECTION -->
+        <section class="space-y-4">
+            
+            <!-- SECTION TITLE & CATEGORY FILTER TABS -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-yt-borderLight dark:border-yt-borderDark pb-4">
+                <div>
+                    <h2 class="text-2xl font-black tracking-tight flex items-center gap-2">
+                        <i class="fa-solid fa-fire text-yt-red"></i> Top 10 Trending Videos
+                    </h2>
+                    <p class="text-xs text-yt-subtextLight dark:text-yt-subtextDark">Real-time ranked showcase of top performing content</p>
+                </div>
+
+                <!-- CATEGORY FILTERS -->
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0" id="categoryFilterContainer">
+                    <button class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-red text-white" data-cat="All">All Categories</button>
+                    <button class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark" data-cat="Tech">Tech</button>
+                    <button class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark" data-cat="Gaming">Gaming</button>
+                    <button class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark" data-cat="Music">Music</button>
+                    <button class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark" data-cat="Entertainment">Entertainment</button>
+                </div>
+            </div>
+
+            <!-- TRENDING CARDS GRID CONTAINER -->
+            <div id="trendingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                <!-- Dynamically populated via JS -->
+            </div>
+
+        </section>
+
+        <!-- FEATURED CHANNEL DIRECTORY SHOWCASE -->
+        <section class="space-y-4">
+            <div class="border-b border-yt-borderLight dark:border-yt-borderDark pb-3 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-black tracking-tight flex items-center gap-2">
+                        <i class="fa-solid fa-tv text-yt-accentBlue"></i> Featured Channel Directory
+                    </h2>
+                    <p class="text-xs text-yt-subtextLight dark:text-yt-subtextDark">Explore creators, live growth stats, and channel profiles</p>
+                </div>
+            </div>
+            <div id="channelDirectoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+    </main>
+
+    <!-- DETAILED CHANNEL PROFILE MODAL -->
+    <div id="channelModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-yt-cardLight dark:bg-yt-cardDark border border-yt-borderLight dark:border-yt-borderDark w-full max-w-3xl rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+            <!-- BANNER -->
+            <div class="h-32 bg-gradient-to-r from-yt-red via-purple-600 to-yt-accentBlue relative">
+                <button id="closeChannelModalBtn" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/80 transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <!-- HEADER INFO -->
+            <div class="px-6 pb-4 relative flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 -mt-12 border-b border-yt-borderLight dark:border-yt-borderDark">
+                <div class="flex items-end gap-4">
+                    <img id="modalChannelAvatar" src="" class="w-20 h-20 rounded-2xl border-4 border-yt-cardLight dark:border-yt-cardDark object-cover shadow-lg">
+                    <div>
+                        <h3 id="modalChannelName" class="text-xl font-black flex items-center gap-1.5"></h3>
+                        <p id="modalChannelHandle" class="text-xs text-yt-subtextLight dark:text-yt-subtextDark font-mono"></p>
+                    </div>
+                </div>
+                <button id="modalChannelSubBtn" class="px-5 py-2 rounded-xl bg-yt-red text-white text-xs font-bold hover:bg-yt-darkRed transition-all"></button>
+            </div>
+
+            <!-- BODY CONTENT -->
+            <div class="p-6 overflow-y-auto space-y-6">
+                <!-- STATS BAR -->
+                <div class="grid grid-cols-3 gap-3 bg-yt-bgLight dark:bg-yt-bgDark p-3.5 rounded-xl border border-yt-borderLight dark:border-yt-borderDark text-center">
+                    <div>
+                        <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase">Subscribers</p>
+                        <p id="modalChannelSubs" class="text-sm font-black font-mono text-yt-red"></p>
+                    </div>
+                    <div class="border-x border-yt-borderLight dark:border-yt-borderDark">
+                        <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase">Total Views</p>
+                        <p id="modalChannelViews" class="text-sm font-black font-mono text-yt-accentBlue"></p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-bold uppercase">Uploads</p>
+                        <p id="modalChannelUploads" class="text-sm font-black font-mono"></p>
+                    </div>
+                </div>
+
+                <p id="modalChannelBio" class="text-xs leading-relaxed text-yt-subtextLight dark:text-yt-subtextDark"></p>
+
+                <!-- RECENT UPLOADS -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-yt-subtextLight dark:text-yt-subtextDark">Recent Uploads</h4>
+                    <div id="modalChannelUploadsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="mt-auto border-t border-yt-borderLight dark:border-yt-borderDark py-6 text-center text-xs text-yt-subtextLight dark:text-yt-subtextDark bg-yt-cardLight dark:bg-yt-cardDark">
+        <p>© 2026 YouTube Live Showcase Demo. Live metric simulation active.</p>
+    </footer>
+
+    <!-- LOGIC & INTERACTION SCRIPT -->
+    <script>
+        // RICH CHANNELS DATABASE
+        const channelsData = [
+            { id: 'c1', name: 'Tech Velocity', handle: '@techvelocity', verified: true, category: 'Tech', subs: 1248390, totalViews: 8942100, uploads: 142, growthRate: '+12.4%', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80', bio: 'Exploring quantum computing, futuristic hardware, and high-performance computing devices.' },
+            { id: 'c2', name: 'Pixel Gaming', handle: '@pixelgaming', verified: true, category: 'Gaming', subs: 982000, totalViews: 6420100, uploads: 310, growthRate: '+8.1%', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80', bio: 'First look game reviews, speedruns, and world championship matches.' },
+            { id: 'c3', name: 'Astra Sound', handle: '@astrasound', verified: true, category: 'Music', subs: 745000, totalViews: 5120400, uploads: 89, growthRate: '+15.2%', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80', bio: 'Official releases, cyberpunk synthwave, and high-energy music videos.' },
+            { id: 'c4', name: 'Apex Realm', handle: '@apexrealm', verified: false, category: 'Entertainment', subs: 610200, totalViews: 4210900, uploads: 75, growthRate: '+5.4%', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80', bio: 'Extreme survival challenges and 100-day bunker experiments.' }
+        ];
+
+        // TOP 10 TRENDING VIDEOS MOCK DATA
+        const trendingData = [
+            { id: 1, rank: 1, title: "Building Quantum AI Chips at Home (Full Process)", channel: "Tech Velocity", channelId: 'c1', category: "Tech", views: 2480100, likes: 182400, comments: 14200, published: "2 hours ago", thumb: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=500&auto=format&fit=crop&q=80" },
+            { id: 2, rank: 2, title: "Cyber City 2088 - Official Gameplay Reveal", channel: "Pixel Gaming", channelId: 'c2', category: "Gaming", views: 1940500, likes: 142000, comments: 18900, published: "5 hours ago", thumb: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=500&auto=format&fit=crop&q=80" },
+            { id: 3, rank: 3, title: "Neon Dreams - Official 4K Music Video", channel: "Astra Sound", channelId: 'c3', category: "Music", views: 1650300, likes: 128900, comments: 9200, published: "8 hours ago", thumb: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=500&auto=format&fit=crop&q=80" },
+            { id: 4, rank: 4, title: "I Spent 100 Days in a Futuristic Underground Bunker", channel: "Apex Realm", channelId: 'c4', category: "Entertainment", views: 1420900, likes: 98400, comments: 11300, published: "12 hours ago", thumb: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=500&auto=format&fit=crop&q=80" },
+            { id: 5, rank: 5, title: "Next-Gen Web Frameworks: What You Need to Know", channel: "Tech Velocity", channelId: 'c1', category: "Tech", views: 980400, likes: 72100, comments: 4500, published: "1 day ago", thumb: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500&auto=format&fit=crop&q=80" },
+            { id: 6, rank: 6, title: "World Speedrun Championship Final Match", channel: "Pixel Gaming", channelId: 'c2', category: "Gaming", views: 890200, likes: 64200, comments: 5100, published: "1 day ago", thumb: "https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=500&auto=format&fit=crop&q=80" },
+            { id: 7, rank: 7, title: "Acoustic Sunset Sessions Live Broadcast", channel: "Astra Sound", channelId: 'c3', category: "Music", views: 760100, likes: 58900, comments: 2800, published: "2 days ago", thumb: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=500&auto=format&fit=crop&q=80" },
+            { id: 8, rank: 8, title: "Extreme Flying Suit Challenge Over the Alps", channel: "Apex Realm", channelId: 'c4', category: "Entertainment", views: 650400, likes: 49200, comments: 3400, published: "2 days ago", thumb: "https://images.unsplash.com/photo-1522163182402-834f871fd851?w=500&auto=format&fit=crop&q=80" },
+            { id: 9, rank: 9, title: "Robotics Breakthrough: Bipedal Motion Demo", channel: "Tech Velocity", channelId: 'c1', category: "Tech", views: 540200, likes: 41800, comments: 2100, published: "3 days ago", thumb: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=500&auto=format&fit=crop&q=80" },
+            { id: 10, rank: 10, title: "Building the Ultimate RTX Gaming Desk", channel: "Pixel Gaming", channelId: 'c2', category: "Gaming", views: 420900, likes: 32100, comments: 1900, published: "3 days ago", thumb: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&auto=format&fit=crop&q=80" }
+        ];
+
+        // GLOBAL APP STATE
+        let activeCategory = "All";
+        let spotlightIndex = 0;
+        let isCarouselPaused = false;
+        let carouselProgress = 0;
+        let carouselInterval = null;
+        let soundEnabled = true;
+        let activeSearchFilter = 'all';
+        let recentSearches = JSON.parse(localStorage.getItem('yt_recent_searches') || '["Tech", "Pixel Gaming", "Quantum AI"]');
+
+        // CHANNEL TOTAL AGGREGATES
+        let globalStats = {
+            subs: 1248390,
+            views: 8942100,
+            likes: 612400
+        };
+
+        // USER INTERACTIONS STATE
+        const userState = {
+            likedVideos: new Set(),
+            subscribedChannels: new Set(['c1'])
+        };
+
+        // SEARCH DOM ELEMENTS
+        const searchInput = document.getElementById('searchInput');
+        const searchDropdown = document.getElementById('searchDropdown');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const recentHistoryList = document.getElementById('recentHistoryList');
+        const liveSearchResults = document.getElementById('liveSearchResults');
+        const searchResultsSection = document.getElementById('searchResultsSection');
+        const searchResultsQuery = document.getElementById('searchResultsQuery');
+        const searchResultsCount = document.getElementById('searchResultsCount');
+        const channelResultsGrid = document.getElementById('channelResultsGrid');
+        const videoResultsGrid = document.getElementById('videoResultsGrid');
+        const emptySearchState = document.getElementById('emptySearchState');
+
+        // MODAL DOM ELEMENTS
+        const channelModal = document.getElementById('channelModal');
+
+        // DOM ELEMENTS
+        const trendingGrid = document.getElementById('trendingGrid');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+
+        // SPOTLIGHT ELEMENTS
+        const spotlightImg = document.getElementById('spotlightImg');
+        const spotlightTitle = document.getElementById('spotlightTitle');
+        const spotlightChannel = document.getElementById('spotlightChannel');
+        const spotlightDate = document.getElementById('spotlightDate');
+        const spotlightCategoryBadge = document.getElementById('spotlightCategoryBadge');
+        const spotlightRankBadge = document.getElementById('spotlightRankBadge');
+        const spotlightViews = document.getElementById('spotlightViews');
+        const spotlightLikes = document.getElementById('spotlightLikes');
+        const spotlightComments = document.getElementById('spotlightComments');
+        const carouselProgressBar = document.getElementById('carouselProgressBar');
+        const pauseSpotlightBtn = document.getElementById('pauseSpotlightBtn');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const prevSpotlightBtn = document.getElementById('prevSpotlightBtn');
+        const nextSpotlightBtn = document.getElementById('nextSpotlightBtn');
+
+        // SPOTLIGHT ACTION BUTTONS
+        const spotlightLikeBtn = document.getElementById('spotlightLikeBtn');
+        const spotlightLikeText = document.getElementById('spotlightLikeText');
+        const spotlightHeartIcon = document.getElementById('spotlightHeartIcon');
+        const spotlightSubBtn = document.getElementById('spotlightSubBtn');
+        const spotlightSubText = document.getElementById('spotlightSubText');
+        const spotlightBellIcon = document.getElementById('spotlightBellIcon');
+
+        // COUNTER DOM ELEMENTS
+        const counterSubs = document.getElementById('counterSubs');
+        const counterViews = document.getElementById('counterViews');
+        const counterLikes = document.getElementById('counterLikes');
+        const topHeaderSubs = document.getElementById('topHeaderSubs');
+        const topHeaderViews = document.getElementById('topHeaderViews');
+        const topHeaderLikes = document.getElementById('topHeaderLikes');
+
+        // WEB AUDIO API SOUND EFFECT FOR LIKES
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playLikeSound() {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch(e) {}
+        }
+
+        // INITIALIZATION
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            renderTrendingGrid();
+            renderChannelDirectory();
+            updateSpotlightDisplay();
+            startCarouselTimer();
+            startLiveMetricIncrements();
+            setupEventListeners();
+            setupSearchSystem();
+            initParticleCanvas();
+        });
+
+        // THEME HANDLING
+        function initTheme() {
+            if (localStorage.theme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        });
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.className = soundEnabled ? "fa-solid fa-volume-high text-xs" : "fa-solid fa-volume-xmark text-xs text-yt-red";
+        });
+
+        // SEARCH SYSTEM IMPLEMENTATION
+        function setupSearchSystem() {
+            renderRecentHistory();
+
+            // Keyboard shortcut '/' or 'Ctrl+K'
+            document.addEventListener('keydown', (e) => {
+                if ((e.key === '/' || (e.ctrlKey && e.key === 'k')) && document.activeElement !== searchInput) {
+                    e.preventDefault();
+                    searchInput.focus();
+                }
+            });
+
+            searchInput.addEventListener('focus', () => {
+                searchDropdown.classList.remove('hidden');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.max-w-xl')) {
+                    searchDropdown.classList.add('hidden');
+                }
+            });
+
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.trim().toLowerCase();
+                clearSearchBtn.classList.toggle('hidden', query.length === 0);
+
+                if (query.length === 0) {
+                    liveSearchResults.innerHTML = '';
+                    renderRecentHistory();
+                    return;
+                }
+
+                // Autocomplete matches
+                const matchedChannels = channelsData.filter(c => c.name.toLowerCase().includes(query) || c.handle.toLowerCase().includes(query));
+                const matchedVideos = trendingData.filter(v => v.title.toLowerCase().includes(query) || v.category.toLowerCase().includes(query));
+
+                let html = '';
+                matchedChannels.forEach(c => {
+                    html += `
+                    <div onclick="executeSearch('${c.name}')" class="p-2 hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark rounded-xl cursor-pointer flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <img src="${c.avatar}" class="w-6 h-6 rounded-full object-cover">
+                            <span class="text-xs font-bold">${c.name}</span>
+                            <span class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-mono">${c.handle}</span>
+                        </div>
+                        <span class="text-[9px] bg-yt-red/10 text-yt-red px-1.5 py-0.5 rounded font-bold uppercase">Channel</span>
+                    </div>`;
+                });
+
+                matchedVideos.forEach(v => {
+                    html += `
+                    <div onclick="executeSearch('${v.title}')" class="p-2 hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark rounded-xl cursor-pointer flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-play text-yt-red text-xs"></i>
+                            <span class="text-xs font-medium truncate max-w-xs">${v.title}</span>
+                        </div>
+                        <span class="text-[9px] bg-yt-accentBlue/10 text-yt-accentBlue px-1.5 py-0.5 rounded font-bold uppercase">Video</span>
+                    </div>`;
+                });
+
+                liveSearchResults.innerHTML = html || '<p class="text-xs text-yt-subtextLight p-2">No quick suggestions found</p>';
+            });
+
+            searchInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    executeSearch(searchInput.value.trim());
+                }
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                liveSearchResults.innerHTML = '';
+                searchResultsSection.classList.add('hidden');
+            });
+
+            document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+                recentSearches = [];
+                localStorage.removeItem('yt_recent_searches');
+                renderRecentHistory();
+            });
+
+            document.getElementById('closeSearchSectionBtn').addEventListener('click', () => {
+                searchResultsSection.classList.add('hidden');
+            });
+
+            document.getElementById('resetSearchBtn').addEventListener('click', () => {
+                searchInput.value = '';
+                searchResultsSection.classList.add('hidden');
+            });
+
+            // Filter Tabs for Search
+            document.querySelectorAll('.search-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.search-tab-btn').forEach(b => {
+                        b.className = "search-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark";
+                    });
+                    btn.className = "search-tab-btn px-3 py-1 rounded-full text-xs font-bold bg-yt-red text-white";
+                    activeSearchFilter = btn.getAttribute('data-type');
+                    filterSearchResults();
+                });
+            });
+        }
+
+        function renderRecentHistory() {
+            if (recentSearches.length === 0) {
+                recentHistoryList.innerHTML = '<span class="text-xs text-yt-subtextLight">No recent searches</span>';
+                return;
+            }
+            recentHistoryList.innerHTML = recentSearches.map(term => `
+                <span onclick="executeSearch('${term}')" class="px-2 py-1 rounded-lg bg-yt-bgLight dark:bg-yt-bgDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-xs font-medium cursor-pointer flex items-center gap-1 border border-yt-borderLight dark:border-yt-borderDark">
+                    <i class="fa-solid fa-clock-rotate-left text-[10px] text-yt-subtextLight"></i> ${term}
+                </span>
+            `).join('');
+        }
+
+        function executeSearch(query) {
+            if (!query) return;
+            searchInput.value = query;
+            searchDropdown.classList.add('hidden');
+
+            // Save history
+            if (!recentSearches.includes(query)) {
+                recentSearches.unshift(query);
+                if (recentSearches.length > 5) recentSearches.pop();
+                localStorage.setItem('yt_recent_searches', JSON.stringify(recentSearches));
+                renderRecentHistory();
+            }
+
+            searchResultsQuery.innerText = `"${query}"`;
+            searchResultsSection.classList.remove('hidden');
+
+            const matchedChannels = channelsData.filter(c => c.name.toLowerCase().includes(query.toLowerCase()) || c.handle.toLowerCase().includes(query.toLowerCase()) || c.category.toLowerCase().includes(query.toLowerCase()));
+            const matchedVideos = trendingData.filter(v => v.title.toLowerCase().includes(query.toLowerCase()) || v.category.toLowerCase().includes(query.toLowerCase()) || v.channel.toLowerCase().includes(query.toLowerCase()));
+
+            searchResultsCount.innerText = `${matchedChannels.length + matchedVideos.length} matches found`;
+
+            // Render Channel Results
+            channelResultsGrid.innerHTML = matchedChannels.map(c => renderChannelCardHtml(c)).join('');
+            
+            // Render Video Results
+            videoResultsGrid.innerHTML = matchedVideos.map(v => `
+                <div onclick="selectSpotlightById(${v.id})" class="bg-yt-cardLight dark:bg-yt-cardDark rounded-xl border border-yt-borderLight dark:border-yt-borderDark overflow-hidden cursor-pointer hover:shadow-md transition-all">
+                    <img src="${v.thumb}" class="w-full aspect-video object-cover">
+                    <div class="p-3 space-y-1">
+                        <h4 class="font-bold text-xs line-clamp-1">${v.title}</h4>
+                        <p class="text-[10px] text-yt-subtextLight">${v.channel} • ${formatCompactNumber(v.views)} views</p>
+                    </div>
+                </div>
+            `).join('');
+
+            filterSearchResults();
+        }
+
+        function filterSearchResults() {
+            const hasChannels = channelResultsGrid.children.length > 0;
+            const hasVideos = videoResultsGrid.children.length > 0;
+
+            document.getElementById('channelResultsContainer').style.display = (activeSearchFilter === 'all' || activeSearchFilter === 'channels') && hasChannels ? 'block' : 'none';
+            document.getElementById('videoResultsContainer').style.display = (activeSearchFilter === 'all' || activeSearchFilter === 'videos') && hasVideos ? 'block' : 'none';
+
+            emptySearchState.classList.toggle('hidden', hasChannels || hasVideos);
+        }
+
+        // CHANNEL DIRECTORY SHOWCASE
+        function renderChannelDirectory() {
+            const container = document.getElementById('channelDirectoryGrid');
+            container.innerHTML = channelsData.map(c => renderChannelCardHtml(c)).join('');
+        }
+
+        function renderChannelCardHtml(c) {
+            const isSubbed = userState.subscribedChannels.has(c.id);
+            return `
+            <div class="bg-yt-cardLight dark:bg-yt-cardDark p-4 rounded-2xl border border-yt-borderLight dark:border-yt-borderDark flex flex-col justify-between space-y-3 hover:shadow-md transition-all">
+                <div class="flex items-center gap-3">
+                    <img src="${c.avatar}" class="w-12 h-12 rounded-xl object-cover cursor-pointer" onclick="openChannelModal('${c.id}')">
+                    <div class="overflow-hidden">
+                        <h4 class="font-bold text-xs flex items-center gap-1 cursor-pointer hover:text-yt-red" onclick="openChannelModal('${c.id}')">
+                            ${c.name} ${c.verified ? '<i class="fa-solid fa-circle-check text-yt-accentBlue text-[10px]"></i>' : ''}
+                        </h4>
+                        <p class="text-[10px] text-yt-subtextLight dark:text-yt-subtextDark font-mono">${c.handle}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 py-2 bg-yt-bgLight dark:bg-yt-bgDark rounded-lg text-center text-[10px]">
+                    <div>
+                        <span class="text-yt-subtextLight block">Subscribers</span>
+                        <span class="font-bold font-mono text-yt-red">${formatCompactNumber(c.subs)}</span>
+                    </div>
+                    <div>
+                        <span class="text-yt-subtextLight block">Growth</span>
+                        <span class="font-bold font-mono text-emerald-500">${c.growthRate}</span>
+                    </div>
+                </div>
+                <button onclick="toggleChannelSubscribe('${c.id}')" class="w-full py-1.5 rounded-lg text-xs font-bold transition-all ${isSubbed ? 'bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark' : 'bg-yt-red text-white hover:bg-yt-darkRed'}">
+                    ${isSubbed ? 'Subscribed' : 'Subscribe'}
+                </button>
+            </div>`;
+        }
+
+        function toggleChannelSubscribe(channelId) {
+            if (userState.subscribedChannels.has(channelId)) {
+                userState.subscribedChannels.delete(channelId);
+            } else {
+                userState.subscribedChannels.add(channelId);
+            }
+            renderChannelDirectory();
+            if (searchInput.value.trim()) executeSearch(searchInput.value.trim());
+        }
+
+        function openChannelModal(channelId) {
+            const c = channelsData.find(ch => ch.id === channelId);
+            if (!c) return;
+
+            document.getElementById('modalChannelAvatar').src = c.avatar;
+            document.getElementById('modalChannelName').innerHTML = `${c.name} ${c.verified ? '<i class="fa-solid fa-circle-check text-yt-accentBlue text-sm"></i>' : ''}`;
+            document.getElementById('modalChannelHandle').innerText = c.handle;
+            document.getElementById('modalChannelSubs').innerText = c.subs.toLocaleString();
+            document.getElementById('modalChannelViews').innerText = c.totalViews.toLocaleString();
+            document.getElementById('modalChannelUploads').innerText = c.uploads;
+            document.getElementById('modalChannelBio').innerText = c.bio;
+
+            const isSubbed = userState.subscribedChannels.has(c.id);
+            const subBtn = document.getElementById('modalChannelSubBtn');
+            subBtn.innerText = isSubbed ? 'Subscribed' : 'Subscribe';
+            subBtn.onclick = () => {
+                toggleChannelSubscribe(c.id);
+                openChannelModal(c.id);
+            };
+
+            const uploads = trendingData.filter(v => v.channelId === c.id);
+            document.getElementById('modalChannelUploadsGrid').innerHTML = uploads.map(v => `
+                <div class="flex gap-2 bg-yt-bgLight dark:bg-yt-bgDark p-2 rounded-xl border border-yt-borderLight dark:border-yt-borderDark">
+                    <img src="${v.thumb}" class="w-20 aspect-video object-cover rounded-lg">
+                    <div class="overflow-hidden">
+                        <h5 class="font-bold text-xs truncate">${v.title}</h5>
+                        <p class="text-[10px] text-yt-subtextLight">${formatCompactNumber(v.views)} views</p>
+                    </div>
+                </div>
+            `).join('');
+
+            channelModal.classList.remove('hidden');
+        }
+
+        document.getElementById('closeChannelModalBtn').addEventListener('click', () => {
+            channelModal.classList.add('hidden');
+        });
+
+        // CATEGORY FILTERING LOGIC
+        document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.cat-filter-btn').forEach(b => {
+                    b.className = "cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark text-yt-subtextLight dark:text-yt-subtextDark";
+                });
+                btn.className = "cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-yt-red text-white";
+                activeCategory = btn.getAttribute('data-cat');
+                renderTrendingGrid();
+            });
+        });
+
+        // RENDER TOP 10 TRENDING GRID CARDS
+        function renderTrendingGrid() {
+            const filtered = activeCategory === "All" 
+                ? trendingData 
+                : trendingData.filter(v => v.category === activeCategory);
+
+            trendingGrid.innerHTML = filtered.map(v => {
+                const isSpotlighted = trendingData[spotlightIndex].id === v.id;
+                const isLiked = userState.likedVideos.has(v.id);
+
+                return `
+                <div onclick="selectSpotlightById(${v.id})" class="video-card-spotlight bg-yt-cardLight dark:bg-yt-cardDark rounded-xl border ${isSpotlighted ? 'ring-2 ring-yt-red border-transparent scale-[1.02]' : 'border-yt-borderLight dark:border-yt-borderDark'} overflow-hidden shadow-sm hover:shadow-lg cursor-pointer group flex flex-col justify-between">
+                    <div>
+                        <!-- Thumbnail & Rank Badge -->
+                        <div class="relative aspect-video overflow-hidden bg-yt-bgDark">
+                            <img src="${v.thumb}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                            <span class="absolute top-2 left-2 bg-black/80 backdrop-blur-md text-white text-[10px] font-black px-2 py-0.5 rounded-md">
+                                #${v.rank}
+                            </span>
+                            <span class="absolute bottom-2 right-2 bg-yt-red text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                                ${v.category}
+                            </span>
+                        </div>
+
+                        <!-- Info Content -->
+                        <div class="p-3.5 space-y-1.5">
+                            <h4 class="font-bold text-xs line-clamp-2 leading-snug group-hover:text-yt-red transition-colors" title="${v.title}">
+                                ${v.title}
+                            </h4>
+                            <p class="text-[11px] text-yt-subtextLight dark:text-yt-subtextDark font-medium flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check text-yt-accentBlue text-[9px]"></i> ${v.channel}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Stats Bar -->
+                    <div class="p-3.5 pt-0 border-t border-yt-borderLight/50 dark:border-yt-borderDark/50 flex items-center justify-between text-[11px] font-mono text-yt-subtextLight dark:text-yt-subtextDark">
+                        <span class="flex items-center gap-1">
+                            <i class="fa-solid fa-eye text-yt-accentBlue"></i> ${formatCompactNumber(v.views)}
+                        </span>
+                        <span class="flex items-center gap-1 ${isLiked ? 'text-pink-500 font-bold' : ''}">
+                            <i class="fa-solid fa-thumbs-up"></i> ${formatCompactNumber(v.likes)}
+                        </span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // UPDATE SPOTLIGHT DISPLAY CAROUSEL
+        function updateSpotlightDisplay() {
+            const video = trendingData[spotlightIndex];
+
+            spotlightImg.src = video.thumb;
+            spotlightTitle.innerText = video.title;
+            spotlightChannel.innerHTML = `<i class="fa-solid fa-circle-check text-yt-accentBlue"></i> ${video.channel}`;
+            spotlightDate.innerText = `Published ${video.published}`;
+            spotlightCategoryBadge.innerText = video.category;
+            spotlightRankBadge.innerText = `Rank #${video.rank}`;
+
+            spotlightViews.innerText = video.views.toLocaleString();
+            spotlightLikes.innerText = video.likes.toLocaleString();
+            spotlightComments.innerText = video.comments.toLocaleString();
+
+            // Update spotlight like button state
+            if (userState.likedVideos.has(video.id)) {
+                spotlightLikeBtn.className = "flex-1 py-2.5 px-4 rounded-xl bg-pink-500/10 text-pink-500 border border-pink-500/30 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95";
+                spotlightHeartIcon.className = "fa-solid fa-heart text-sm text-pink-500";
+                spotlightLikeText.innerText = "Liked";
+            } else {
+                spotlightLikeBtn.className = "flex-1 py-2.5 px-4 rounded-xl border border-yt-borderLight dark:border-yt-borderDark hover:bg-yt-hoverLight dark:hover:bg-yt-hoverDark font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95";
+                spotlightHeartIcon.className = "fa-solid fa-thumbs-up text-sm";
+                spotlightLikeText.innerText = "Like Video";
+            }
+
+            // Highlight in grid
+            renderTrendingGrid();
+        }
+
+        // SPOTLIGHT CAROUSEL CYCLING TIMER (EVERY 5 SECONDS)
+        function startCarouselTimer() {
+            if (carouselInterval) clearInterval(carouselInterval);
+            carouselProgress = 0;
+            
+            carouselInterval = setInterval(() => {
+                if (!isCarouselPaused) {
+                    carouselProgress += 2; // Increment by 2% every 100ms (Total 5000ms = 5s)
+                    carouselProgressBar.style.width = `${carouselProgress}%`;
+
+                    if (carouselProgress >= 100) {
+                        nextSpotlight();
+                        carouselProgress = 0;
+                    }
+                }
+            }, 100);
+        }
+
+        function nextSpotlight() {
+            spotlightIndex = (spotlightIndex + 1) % trendingData.length;
+            updateSpotlightDisplay();
+            carouselProgress = 0;
+            carouselProgressBar.style.width = '0%';
+        }
+
+        function prevSpotlight() {
+            spotlightIndex = (spotlightIndex - 1 + trendingData.length) % trendingData.length;
+            updateSpotlightDisplay();
+            carouselProgress = 0;
+            carouselProgressBar.style.width = '0%';
+        }
+
+        function selectSpotlightById(id) {
+            const idx = trendingData.findIndex(v => v.id === id);
+            if (idx !== -1) {
+                spotlightIndex = idx;
+                updateSpotlightDisplay();
+                carouselProgress = 0;
+                carouselProgressBar.style.width = '0%';
+            }
+        }
+
+        // EVENT LISTENERS FOR CONTROLS
+        function setupEventListeners() {
+            prevSpotlightBtn.addEventListener('click', prevSpotlight);
+            nextSpotlightBtn.addEventListener('click', nextSpotlight);
+
+            pauseSpotlightBtn.addEventListener('click', () => {
+                isCarouselPaused = !isCarouselPaused;
+                pauseIcon.className = isCarouselPaused ? "fa-solid fa-play text-xs" : "fa-solid fa-pause text-xs";
+                pauseSpotlightBtn.classList.toggle('text-yt-red', !isCarouselPaused);
+            });
+
+            // LIKE BUTTON ACTION
+            spotlightLikeBtn.addEventListener('click', (e) => {
+                const video = trendingData[spotlightIndex];
+                if (userState.likedVideos.has(video.id)) {
+                    userState.likedVideos.delete(video.id);
+                    video.likes--;
+                    globalStats.likes--;
+                } else {
+                    userState.likedVideos.add(video.id);
+                    video.likes++;
+                    globalStats.likes++;
+                    playLikeSound();
+                    triggerBurstParticles(e.clientX, e.clientY);
+                }
+                updateSpotlightDisplay();
+                updateHeaderAndCounters('likes');
+            });
+
+            // SUBSCRIBE BUTTON ACTION
+            spotlightSubBtn.addEventListener('click', (e) => {
+                const currentVideo = trendingData[spotlightIndex];
+                const channelId = currentVideo.channelId || 'c1';
+                
+                if (userState.subscribedChannels.has(channelId)) {
+                    userState.subscribedChannels.delete(channelId);
+                    globalStats.subs--;
+                    spotlightSubBtn.className = "flex-1 py-2.5 px-4 rounded-xl bg-yt-red hover:bg-yt-darkRed text-white font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95 shadow-md";
+                    spotlightSubText.innerText = "Subscribe";
+                    spotlightBellIcon.className = "fa-solid fa-bell";
+                } else {
+                    userState.subscribedChannels.add(channelId);
+                    globalStats.subs++;
+                    spotlightSubBtn.className = "flex-1 py-2.5 px-4 rounded-xl bg-yt-bgLight dark:bg-yt-bgDark border border-yt-borderLight dark:border-yt-borderDark text-yt-textLight dark:text-yt-textDark font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-95";
+                    spotlightSubText.innerText = "Subscribed";
+                    spotlightBellIcon.className = "fa-solid fa-bell-ring text-yt-red animate-bounce";
+                    triggerBurstParticles(e.clientX, e.clientY);
+                }
+                renderChannelDirectory();
+                updateHeaderAndCounters('subs');
+            });
+        }
+
+        // REALTIME DYNAMIC METRIC INCREMENTS (SIMULATED LIVE VIEW & SUBSCRIBERS)
+        function startLiveMetricIncrements() {
+            setInterval(() => {
+                const viewDelta = Math.floor(Math.random() * 15) + 5;
+                globalStats.views += viewDelta;
+                trendingData[spotlightIndex].views += viewDelta;
+
+                if (Math.random() > 0.7) {
+                    globalStats.subs += 1;
+                    triggerStatGlow(counterSubs);
+                }
+
+                if (Math.random() > 0.6) {
+                    globalStats.likes += Math.floor(Math.random() * 3) + 1;
+                    triggerStatGlow(counterLikes);
+                }
+
+                triggerStatGlow(counterViews);
+                updateHeaderAndCounters();
+                spotlightViews.innerText = trendingData[spotlightIndex].views.toLocaleString();
+            }, 2500);
+        }
+
+        function triggerStatGlow(elem) {
+            elem.classList.remove('stat-glow');
+            void elem.offsetWidth;
+            elem.classList.add('stat-glow');
+        }
+
+        function updateHeaderAndCounters() {
+            counterSubs.innerText = globalStats.subs.toLocaleString();
+            counterViews.innerText = globalStats.views.toLocaleString();
+            counterLikes.innerText = globalStats.likes.toLocaleString();
+
+            topHeaderSubs.innerText = globalStats.subs.toLocaleString();
+            topHeaderViews.innerText = globalStats.views.toLocaleString();
+            topHeaderLikes.innerText = globalStats.likes.toLocaleString();
+        }
+
+        // PARTICLE EXPLOSION EFFECT ON LIKE & SUBSCRIBE
+        let particles = [];
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function initParticleCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        function triggerBurstParticles(x, y) {
+            for (let i = 0; i < 25; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10 - 2,
+                    size: Math.random() * 6 + 3,
+                    color: ['#FF0000', '#FF3366', '#3ea6ff', '#FFD700'][Math.floor(Math.random() * 4)],
+                    alpha: 1
+                });
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, idx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.02;
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (p.alpha <= 0) {
+                    particles.splice(idx, 1);
+                }
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        // HELPER NUMERIC FORMATTER
+        function formatCompactNumber(number) {
+            if (number >= 1000000) {
+                return (number / 1000000).toFixed(1) + 'M';
+            } else if (number >= 1000) {
+                return (number / 1000).toFixed(1) + 'K';
+            }
+            return number;
+        }
+    </script>
+</body>
+</html>
