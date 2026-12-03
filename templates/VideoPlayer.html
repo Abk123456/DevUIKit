@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Web Video Player</title>
+    <!-- Tailwind CSS for modern utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for gorgeous icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+        /* Double Tap Ripple Animation */
+        @keyframes ripple {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        .animate-ripple {
+            animation: ripple 0.6s ease-out forwards;
+        }
+        /* Subtitle custom styling container */
+        video::cue {
+            background-color: rgba(0, 0, 0, 0.75);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 1.25rem;
+            text-shadow: 1px 1px 2px black;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-blue-500 selection:text-white">
+
+
+
+    <!-- Top Navigation Header -->
+    <header class="w-full bg-slate-900/80 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-blue-600 to-indigo-500 p-2.5 rounded-xl shadow-lg shadow-blue-500/30">
+                <i class="fa-solid fa-play text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg text-slate-100 tracking-tight">CineVault Pro</h1>
+                <p class="text-xs text-slate-400">Universal Multimedia Player</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button id="open-url-modal" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium px-4 py-2 rounded-xl transition border border-slate-700 flex items-center space-x-2 shadow-sm">
+                <i class="fa-solid fa-link text-blue-400"></i>
+                <span class="hidden sm:inline">Open URL</span>
+            </button>
+            <label class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer flex items-center space-x-2 shadow-lg shadow-blue-600/30">
+                <i class="fa-solid fa-folder-open"></i>
+                <span class="hidden sm:inline">Upload Video</span>
+                <input type="file" id="local-file-input" accept="video/*,audio/*,.mkv,.avi" class="hidden">
+            </label>
+        </div>
+    </header>
+
+
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+        
+        <!-- Video Player Section (3 Cols on Desktop) -->
+        <div class="lg:col-span-3 flex flex-col space-y-4">
+            
+            <!-- Video Container Wrapper -->
+            <div id="video-container" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-800 group select-none">
+                
+                <!-- Native HTML5 Video Element -->
+                <video id="main-video" class="w-full h-full object-contain cursor-pointer" crossorigin="anonymous" playsinline>
+                    <!-- Default sample video source -->
+                    <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+
+
+
+                <!-- Center Double-Tap Overlay Feedbacks -->
+                <div id="left-skip-feedback" class="absolute left-8 top-1/2 -translate-y-1/2 bg-black/60 backdrop-blur-md text-white px-4 py-3 rounded-2xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center space-x-2 z-20">
+                    <i class="fa-solid fa-backward-step text-xl text-blue-400"></i>
+                    <span class="font-bold text-sm">-10s</span>
+                </div>
+                <div id="right-skip-feedback" class="absolute right-8 top-1/2 -translate-y-1/2 bg-black/60 backdrop-blur-md text-white px-4 py-3 rounded-2xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center space-x-2 z-20">
+                    <span class="font-bold text-sm">+10s</span>
+                    <i class="fa-solid fa-forward-step text-xl text-blue-400"></i>
+                </div>
+
+
+
+                <!-- Big Center Play Button Overlay for Paused State -->
+                <div id="center-play-overlay" class="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[2px] transition-opacity duration-300 cursor-pointer">
+                    <div class="bg-blue-600 hover:bg-blue-500 text-white w-16 h-16 rounded-full flex items-center justify-center shadow-xl shadow-blue-600/50 transform hover:scale-110 transition duration-200">
+                        <i class="fa-solid fa-play text-2xl ml-1"></i>
+                    </div>
+                </div>
+
+
+
+                <!-- Custom Control Bar -->
+                <div id="control-bar" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-4 flex flex-col space-y-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30">
+                    
+                    <!-- Timeline Progress Bar -->
+                    <div class="flex items-center space-x-3 group/progress relative">
+                        <div id="timeline-container" class="w-full h-2 bg-slate-700/60 hover:h-3 rounded-full cursor-pointer relative transition-all duration-150 overflow-hidden">
+                            <div id="buffer-bar" class="absolute top-0 left-0 h-full bg-slate-600/80 rounded-full transition-all" style="width: 0%"></div>
+                            <div id="progress-bar" class="absolute top-0 left-0 h-full bg-blue-500 rounded-full" style="width: 0%"></div>
+                        </div>
+                        <!-- Hover preview tooltip container -->
+                        <div id="time-tooltip" class="absolute -top-10 bg-slate-900 border border-slate-700 text-slate-200 text-xs px-2 py-1 rounded-md hidden pointer-events-none shadow-lg transform -translate-x-1/2">
+                            00:00
+                        </div>
+                    </div>
+
+
+
+                    <!-- Bottom Controls Row -->
+                    <div class="flex items-center justify-between pt-1">
+                        
+                        <!-- Left Controls: Play, Skip, Volume, Time -->
+                        <div class="flex items-center space-x-4">
+                            <button id="play-pause-btn" class="text-slate-200 hover:text-white transition focus:outline-none w-8 h-8 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-play" id="play-pause-icon"></i>
+                            </button>
+
+
+
+                            <button id="skip-backward-btn" class="text-slate-300 hover:text-white transition focus:outline-none w-7 h-7 flex items-center justify-center text-sm" title="Rewind 10s">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+
+
+
+                            <button id="skip-forward-btn" class="text-slate-300 hover:text-white transition focus:outline-none w-7 h-7 flex items-center justify-center text-sm" title="Fast Forward 10s">
+                                <i class="fa-solid fa-rotate-right"></i>
+                            </button>
+
+
+
+                            <!-- Volume Group -->
+                            <div class="flex items-center space-x-2 group/vol relative">
+                                <button id="mute-btn" class="text-slate-200 hover:text-white transition focus:outline-none w-8 h-8 flex items-center justify-center">
+                                    <i class="fa-solid fa-volume-high" id="mute-icon"></i>
+                                </button>
+                                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" class="w-16 sm:w-20 accent-blue-500 h-1 bg-slate-700 rounded-lg cursor-pointer">
+                            </div>
+
+
+
+                            <!-- Time Display -->
+                            <div class="text-xs font-medium text-slate-300 tracking-wider">
+                                <span id="current-time">00:00</span> / <span id="duration">00:00</span>
+                            </div>
+                        </div>
+
+
+
+                        <!-- Right Controls: Subtitle, Audio, Settings, PiP, Fullscreen -->
+                        <div class="flex items-center space-x-3 sm:space-x-4">
+                            
+                            <!-- Subtitles Toggle & Selector Dropdown -->
+                            <div class="relative">
+                                <button id="subtitles-menu-btn" class="text-slate-300 hover:text-white transition focus:outline-none text-sm px-2 py-1 rounded hover:bg-slate-800 flex items-center space-x-1" title="Subtitles">
+                                    <i class="fa-solid fa-closed-captioning text-base"></i>
+                                </button>
+                                <div id="subtitles-dropdown" class="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 border border-slate-700 rounded-xl shadow-xl hidden py-2 z-40">
+                                    <div class="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">Subtitles</div>
+                                    <div id="subtitles-list" class="max-h-48 overflow-y-auto">
+                                        <button class="w-full text-left px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition subtitle-option" data-track="off">Off</button>
+                                    </div>
+                                    <div class="border-t border-slate-800 mt-1 pt-1 px-2">
+                                        <label class="block w-full text-center text-xs bg-slate-800 hover:bg-slate-700 text-blue-400 py-1.5 rounded-lg cursor-pointer transition">
+                                            <i class="fa-solid fa-plus mr-1"></i> Load .vtt / .srt
+                                            <input type="file" id="subtitle-file-input" accept=".vtt,.srt" class="hidden">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+
+
+                            <!-- Audio Tracks Selector Dropdown -->
+                            <div class="relative" id="audio-tracks-container" style="display: none;">
+                                <button id="audio-menu-btn" class="text-slate-300 hover:text-white transition focus:outline-none text-sm px-2 py-1 rounded hover:bg-slate-800 flex items-center space-x-1" title="Audio Tracks">
+                                    <i class="fa-solid fa-waveform text-base"></i>
+                                </button>
+                                <div id="audio-dropdown" class="absolute bottom-full right-0 mb-2 w-48 bg-slate-900 border border-slate-700 rounded-xl shadow-xl hidden py-2 z-40">
+                                    <div class="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">Audio Track</div>
+                                    <div id="audio-tracks-list" class="max-h-48 overflow-y-auto">
+                                        <!-- Dynamically populated audio tracks -->
+                                    </div>
+                                </div>
+                            </div>
+
+
+
+                            <!-- Playback Settings Menu Popup -->
+                            <div class="relative">
+                                <button id="settings-menu-btn" class="text-slate-300 hover:text-white transition focus:outline-none w-8 h-8 flex items-center justify-center rounded hover:bg-slate-800" title="Playback Settings">
+                                    <i class="fa-solid fa-gear text-base transform hover:rotate-90 transition duration-300"></i>
+                                </button>
+                                <div id="settings-dropdown" class="absolute bottom-full right-0 mb-2 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-xl hidden py-2 z-40">
+                                    <div class="px-3 py-1 text-xs font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">Playback Speed</div>
+                                    <div class="grid grid-cols-3 gap-1 p-2">
+                                        <button class="speed-option text-xs py-1.5 rounded bg-slate-800 text-slate-200 hover:bg-blue-600 transition" data-speed="0.5">0.5x</button>
+                                        <button class="speed-option text-xs py-1.5 rounded bg-slate-800 text-slate-200 hover:bg-blue-600 transition" data-speed="0.75">0.75x</button>
+                                        <button class="speed-option text-xs py-1.5 rounded bg-blue-600 text-white font-semibold transition" data-speed="1">Normal</button>
+                                        <button class="speed-option text-xs py-1.5 rounded bg-slate-800 text-slate-200 hover:bg-blue-600 transition" data-speed="1.25">1.25x</button>
+                                        <button class="speed-option text-xs py-1.5 rounded bg-slate-800 text-slate-200 hover:bg-blue-600 transition" data-speed="1.5">1.5x</button>
+                                        <button class="speed-option text-xs py-1.5 rounded bg-slate-800 text-slate-200 hover:bg-blue-600 transition" data-speed="2">2.0x</button>
+                                    </div>
+                                    <div class="border-t border-slate-800 mt-1 pt-2 px-3 flex items-center justify-between">
+                                        <span class="text-xs text-slate-300">Loop Video</span>
+                                        <input type="checkbox" id="loop-checkbox" class="accent-blue-500 w-4 h-4 rounded cursor-pointer">
+                                    </div>
+                                </div>
+                            </div>
+
+
+
+                            <!-- Picture-in-Picture Button -->
+                            <button id="pip-btn" class="text-slate-300 hover:text-white transition focus:outline-none w-8 h-8 flex items-center justify-center rounded hover:bg-slate-800 hidden sm:flex" title="Picture-in-Picture">
+                                <i class="fa-solid fa-clone text-sm"></i>
+                            </button>
+
+
+
+                            <!-- Fullscreen Button -->
+                            <button id="fullscreen-btn" class="text-slate-300 hover:text-white transition focus:outline-none w-8 h-8 flex items-center justify-center rounded hover:bg-slate-800" title="Fullscreen">
+                                <i class="fa-solid fa-expand text-base" id="fullscreen-icon"></i>
+                            </button>
+
+
+
+                        </div>
+
+
+
+                    </div>
+                </div>
+
+
+
+            </div>
+
+
+
+            <!-- Video Info & Description Bar -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h2 id="video-title" class="font-bold text-lg text-slate-100">Big Buck Bunny</h2>
+                    <p id="video-subtitle-info" class="text-xs text-slate-400 mt-0.5">Blender Foundation • Sample Open Source Animation</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="share-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center space-x-1.5 border border-slate-700">
+                        <i class="fa-solid fa-share-nodes text-blue-400"></i>
+                        <span>Copy Link</span>
+                    </button>
+                    <button id="restart-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium px-3 py-2 rounded-xl transition flex items-center space-x-1.5 border border-slate-700">
+                        <i class="fa-solid fa-rotate-right text-blue-400"></i>
+                        <span>Restart</span>
+                    </button>
+                </div>
+            </div>
+
+
+
+        </div>
+
+
+
+        <!-- Sidebar: Playlist & Media Library -->
+        <div class="lg:col-span-1 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                <h3 class="font-bold text-sm text-slate-200 flex items-center space-x-2">
+                    <i class="fa-solid fa-list text-blue-500"></i>
+                    <span>Playlist & Samples</span>
+                </h3>
+                <span class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-medium" id="playlist-count">4 items</span>
+            </div>
+
+
+
+            <!-- Playlist items container -->
+            <div id="playlist-container" class="flex flex-col space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
+                <!-- Populated via JavaScript -->
+            </div>
+
+
+
+            <!-- Drag and Drop Dropzone Info box -->
+            <div id="dropzone" class="border-2 border-dashed border-slate-700 hover:border-blue-500 rounded-xl p-4 text-center transition cursor-pointer bg-slate-950/40">
+                <i class="fa-solid fa-cloud-arrow-up text-blue-400 text-2xl mb-1"></i>
+                <p class="text-xs text-slate-300 font-medium">Drag & Drop Media Files here</p>
+                <p class="text-[10px] text-slate-500 mt-0.5">Supports MP4, WebM, MKV, OGG, SRT, VTT</p>
+            </div>
+        </div>
+
+
+
+    </main>
+
+
+
+    <!-- URL Input Modal -->
+    <div id="url-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-base text-slate-100 flex items-center space-x-2">
+                    <i class="fa-solid fa-link text-blue-500"></i>
+                    <span>Load Video from URL</span>
+                </h3>
+                <button id="close-url-modal" class="text-slate-400 hover:text-white transition w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-800">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Enter a direct video file link (MP4, WebM, MKV, etc.) or streaming address.</p>
+            <input type="url" id="url-input-field" placeholder="https://example.com/video.mp4" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-blue-500 mb-4">
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-url-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium px-4 py-2 rounded-xl transition">Cancel</button>
+                <button id="load-url-btn" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2 rounded-xl transition shadow-lg shadow-blue-600/30">Load Video</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Notification Toast Message Box -->
+    <div id="toast-notification" class="fixed bottom-6 right-6 bg-slate-900 border border-slate-700 text-slate-200 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+        <i class="fa-solid fa-circle-info text-blue-400 text-lg" id="toast-icon"></i>
+        <span id="toast-message" class="text-sm font-medium">Notification message</span>
+    </div>
+
+
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const video = document.getElementById('main-video');
+            const videoContainer = document.getElementById('video-container');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const playPauseIcon = document.getElementById('play-pause-icon');
+            const centerPlayOverlay = document.getElementById('center-play-overlay');
+            const controlBar = document.getElementById('control-bar');
+            const timelineContainer = document.getElementById('timeline-container');
+            const progressBar = document.getElementById('progress-bar');
+            const bufferBar = document.getElementById('buffer-bar');
+            const timeTooltip = document.getElementById('time-tooltip');
+            const currentTimeEl = document.getElementById('current-time');
+            const durationEl = document.getElementById('duration');
+            const muteBtn = document.getElementById('mute-btn');
+            const muteIcon = document.getElementById('mute-icon');
+            const volumeSlider = document.getElementById('volume-slider');
+            const skipBackwardBtn = document.getElementById('skip-backward-btn');
+            const skipForwardBtn = document.getElementById('skip-forward-btn');
+            const leftSkipFeedback = document.getElementById('left-skip-feedback');
+            const rightSkipFeedback = document.getElementById('right-skip-feedback');
+            const pipBtn = document.getElementById('pip-btn');
+            const fullscreenBtn = document.getElementById('fullscreen-btn');
+            const fullscreenIcon = document.getElementById('fullscreen-icon');
+            
+            // Subtitles & Audio Elements
+            const subtitlesMenuBtn = document.getElementById('subtitles-menu-btn');
+            const subtitlesDropdown = document.getElementById('subtitles-dropdown');
+            const subtitlesList = document.getElementById('subtitles-list');
+            const subtitleFileInput = document.getElementById('subtitle-file-input');
+            const audioTracksContainer = document.getElementById('audio-tracks-container');
+            const audioMenuBtn = document.getElementById('audio-menu-btn');
+            const audioDropdown = document.getElementById('audio-dropdown');
+            const audioTracksList = document.getElementById('audio-tracks-list');
+
+
+
+            // Settings Elements
+            const settingsMenuBtn = document.getElementById('settings-menu-btn');
+            const settingsDropdown = document.getElementById('settings-dropdown');
+            const speedOptions = document.querySelectorAll('.speed-option');
+            const loopCheckbox = document.getElementById('loop-checkbox');
+
+
+
+            // Header & Modal Elements
+            const localFileInput = document.getElementById('local-file-input');
+            const openUrlModalBtn = document.getElementById('open-url-modal');
+            const urlModal = document.getElementById('url-modal');
+            const closeUrlModalBtn = document.getElementById('close-url-modal');
+            const cancelUrlBtn = document.getElementById('cancel-url-btn');
+            const loadUrlBtn = document.getElementById('load-url-btn');
+            const urlInputField = document.getElementById('url-input-field');
+            const shareBtn = document.getElementById('share-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const videoTitle = document.getElementById('video-title');
+            const videoSubtitleInfo = document.getElementById('video-subtitle-info');
+            const playlistContainer = document.getElementById('playlist-container');
+            const dropzone = document.getElementById('dropzone');
+
+
+
+            // Toast Notification
+            const toast = document.getElementById('toast-notification');
+            const toastMessage = document.getElementById('toast-message');
+
+
+
+            function showToast(message, type = 'info') {
+                toastMessage.textContent = message;
+                toast.classList.remove('translate-y-24', 'opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('translate-y-24', 'opacity-0');
+                }, 3500);
+            }
+
+
+
+            // Playlist Sample Data
+            const samplePlaylist = [
+                {
+                    title: "Big Buck Bunny",
+                    desc: "Blender Foundation • Sample Animation",
+                    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                },
+                {
+                    title: "Elephant Dream",
+                    desc: "The world's first open movie project",
+                    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+                },
+                {
+                    title: "For Bigger Blazes",
+                    desc: "Google Chromecast Promotion",
+                    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+                },
+                {
+                    title: "Tears of Steel",
+                    desc: "Blender Foundation sci-fi short film",
+                    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
+                }
+            ];
+
+
+
+            // Render Playlist
+            function renderPlaylist() {
+                playlistContainer.innerHTML = '';
+                samplePlaylist.forEach((item, index) => {
+                    const div = document.createElement('div');
+                    div.className = `p-3 rounded-xl cursor-pointer transition border flex items-center space-x-3 ${index === 0 ? 'bg-blue-600/10 border-blue-500/50 text-white' : 'bg-slate-950/40 border-slate-800 hover:border-slate-700 text-slate-300'}`;
+                    div.innerHTML = `
+                        <div class="bg-slate-800 w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 text-blue-400 font-bold text-xs">
+                            ${index + 1}
+                        </div>
+                        <div class="overflow-hidden">
+                            <h4 class="font-semibold text-xs truncate">${item.title}</h4>
+                            <p class="text-[10px] text-slate-400 truncate">${item.desc}</p>
+                        </div>
+                    `;
+                    div.addEventListener('click', () => {
+                        loadVideo(item.url, item.title, item.desc);
+                        highlightPlaylist(index);
+                    });
+                    playlistContainer.appendChild(div);
+                });
+            }
+
+
+
+            function highlightPlaylist(activeIndex) {
+                const items = playlistContainer.children;
+                for (let i = 0; i < items.length; i++) {
+                    if (i === activeIndex) {
+                        items[i].className = "p-3 rounded-xl cursor-pointer transition border bg-blue-600/10 border-blue-500/50 text-white flex items-center space-x-3";
+                    } else {
+                        items[i].className = "p-3 rounded-xl cursor-pointer transition border bg-slate-950/40 border-slate-800 hover:border-slate-700 text-slate-300 flex items-center space-x-3";
+                    }
+                }
+            }
+
+
+
+            renderPlaylist();
+
+
+
+            function loadVideo(url, title, desc) {
+                video.src = url;
+                video.load();
+                video.play().catch(() => {});
+                videoTitle.textContent = title;
+                videoSubtitleInfo.textContent = desc;
+                updatePlayPauseState(true);
+                // Clear extra tracks when switching
+                refreshSubtitlesList();
+                checkAudioTracks();
+                showToast(`Loaded: ${title}`);
+            }
+
+
+
+            // Play / Pause Logic
+            function togglePlay() {
+                if (video.paused || video.ended) {
+                    video.play();
+                } else {
+                    video.pause();
+                }
+            }
+
+
+
+            function updatePlayPauseState(isPlaying) {
+                if (isPlaying) {
+                    playPauseIcon.className = "fa-solid fa-pause";
+                    centerPlayOverlay.classList.add('opacity-0', 'pointer-events-none');
+                } else {
+                    playPauseIcon.className = "fa-solid fa-play";
+                    centerPlayOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                }
+            }
+
+
+
+            playPauseBtn.addEventListener('click', togglePlay);
+            centerPlayOverlay.addEventListener('click', togglePlay);
+            video.addEventListener('click', togglePlay);
+
+
+
+            video.addEventListener('play', () => updatePlayPauseState(true));
+            video.addEventListener('pause', () => updatePlayPauseState(false));
+
+
+
+            // Time Formatting Helper
+            function formatTime(seconds) {
+                if (isNaN(seconds)) return "00:00";
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            }
+
+
+
+            video.addEventListener('loadedmetadata', () => {
+                durationEl.textContent = formatTime(video.duration);
+                checkAudioTracks();
+            });
+
+
+
+            video.addEventListener('timeupdate', () => {
+                if (!video.duration) return;
+                const percent = (video.currentTime / video.duration) * 100;
+                progressBar.style.width = `${percent}%`;
+                currentTimeEl.textContent = formatTime(video.currentTime);
+            });
+
+
+
+            // Buffer Progress
+            video.addEventListener('progress', () => {
+                if (video.buffered.length > 0 && video.duration > 0) {
+                    const bufferedEnd = video.buffered.end(video.buffered.length - 1);
+                    const percent = (bufferedEnd / video.duration) * 100;
+                    bufferBar.style.width = `${percent}%`;
+                }
+            });
+
+
+
+            // Timeline scrubbing & Hover Tooltip
+            timelineContainer.addEventListener('click', (e) => {
+                const rect = timelineContainer.getBoundingClientRect();
+                const pos = (e.clientX - rect.left) / rect.width;
+                video.currentTime = pos * video.duration;
+            });
+
+
+
+            timelineContainer.addEventListener('mousemove', (e) => {
+                const rect = timelineContainer.getBoundingClientRect();
+                const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const hoverTime = pos * video.duration;
+                timeTooltip.textContent = formatTime(hoverTime);
+                timeTooltip.style.left = `${e.clientX - rect.left}px`;
+                timeTooltip.classList.remove('hidden');
+            });
+
+
+
+            timelineContainer.addEventListener('mouseleave', () => {
+                timeTooltip.classList.add('hidden');
+            });
+
+
+
+            // Volume & Mute Controls
+            muteBtn.addEventListener('click', () => {
+                video.muted = !video.muted;
+                updateMuteUI();
+            });
+
+
+
+            volumeSlider.addEventListener('input', (e) => {
+                video.volume = e.target.value;
+                video.muted = (video.volume === 0);
+                updateMuteUI();
+            });
+
+
+
+            function updateMuteUI() {
+                if (video.muted || video.volume === 0) {
+                    muteIcon.className = "fa-solid fa-volume-xmark text-red-400";
+                    volumeSlider.value = 0;
+                } else if (video.volume < 0.5) {
+                    muteIcon.className = "fa-solid fa-volume-low";
+                    volumeSlider.value = video.volume;
+                } else {
+                    muteIcon.className = "fa-solid fa-volume-high";
+                    volumeSlider.value = video.volume;
+                }
+            }
+
+
+
+            // Fast Forward & Rewind 10s
+            function skipTime(seconds) {
+                video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+                if (seconds > 0) {
+                    rightSkipFeedback.classList.remove('opacity-0');
+                    setTimeout(() => rightSkipFeedback.classList.add('opacity-0'), 500);
+                } else {
+                    leftSkipFeedback.classList.remove('opacity-0');
+                    setTimeout(() => leftSkipFeedback.classList.add('opacity-0'), 500);
+                }
+            }
+
+
+
+            skipBackwardBtn.addEventListener('click', () => skipTime(-10));
+            skipForwardBtn.addEventListener('click', () => skipTime(10));
+
+
+
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+                
+                if (e.code === 'Space' || e.code === 'KeyK') {
+                    e.preventDefault();
+                    togglePlay();
+                } else if (e.code === 'ArrowLeft') {
+                    e.preventDefault();
+                    skipTime(-5);
+                } else if (e.code === 'ArrowRight') {
+                    e.preventDefault();
+                    skipTime(5);
+                } else if (e.code === 'ArrowUp') {
+                    e.preventDefault();
+                    video.volume = Math.min(1, video.volume + 0.1);
+                    volumeSlider.value = video.volume;
+                    updateMuteUI();
+                } else if (e.code === 'ArrowDown') {
+                    e.preventDefault();
+                    video.volume = Math.max(0, video.volume - 0.1);
+                    volumeSlider.value = video.volume;
+                    updateMuteUI();
+                } else if (e.code === 'KeyF') {
+                    e.preventDefault();
+                    toggleFullscreen();
+                } else if (e.code === 'KeyM') {
+                    e.preventDefault();
+                    video.muted = !video.muted;
+                    updateMuteUI();
+                }
+            });
+
+
+
+            // Fullscreen & PiP
+            function toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    videoContainer.requestFullscreen().catch(err => {
+                        showToast("Error attempting to enable fullscreen.", "error");
+                    });
+                } else {
+                    document.exitFullscreen();
+                }
+            }
+
+
+
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+
+
+            document.addEventListener('fullscreenchange', () => {
+                if (document.fullscreenElement) {
+                    fullscreenIcon.className = "fa-solid fa-compress text-base";
+                } else {
+                    fullscreenIcon.className = "fa-solid fa-expand text-base";
+                }
+            });
+
+
+
+            if ('pictureInPictureEnabled' in document) {
+                pipBtn.addEventListener('click', async () => {
+                    try {
+                        if (document.pictureInPictureElement) {
+                            await document.exitPictureInPicture();
+                        } else {
+                            await video.requestPictureInPicture();
+                        }
+                    } catch (err) {
+                        showToast("Picture-in-Picture failed.", "error");
+                    }
+                });
+            } else {
+                pipBtn.style.display = 'none';
+            }
+
+
+
+            // Subtitle Handling
+            subtitlesMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                subtitlesDropdown.classList.toggle('hidden');
+                audioDropdown.classList.add('hidden');
+                settingsDropdown.classList.add('hidden');
+            });
+
+
+
+            function refreshSubtitlesList() {
+                // Clear non-off buttons
+                const existing = subtitlesList.querySelectorAll('.dynamic-sub');
+                existing.forEach(el => el.remove());
+
+
+
+                // Check native video textTracks
+                for (let i = 0; i < video.textTracks.length; i++) {
+                    const track = video.textTracks[i];
+                    addSubtitleOptionToUI(track.label || `Track ${i + 1}`, i, track.mode === 'showing');
+                }
+            }
+
+
+
+            function addSubtitleOptionToUI(label, index, isSelected) {
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition subtitle-option dynamic-sub ${isSelected ? 'text-blue-400 font-semibold' : ''}`;
+                btn.textContent = label;
+                btn.addEventListener('click', () => {
+                    // Disable all tracks first
+                    for (let j = 0; j < video.textTracks.length; j++) {
+                        video.textTracks[j].mode = 'hidden';
+                    }
+                    video.textTracks[index].mode = 'showing';
+                    subtitlesDropdown.classList.add('hidden');
+                    showToast(`Subtitle: ${label}`);
+                });
+                subtitlesList.appendChild(btn);
+            }
+
+
+
+            document.querySelector('[data-track="off"]').addEventListener('click', () => {
+                for (let j = 0; j < video.textTracks.length; j++) {
+                    video.textTracks[j].mode = 'hidden';
+                }
+                subtitlesDropdown.classList.add('hidden');
+                showToast("Subtitles turned off");
+            });
+
+
+
+            // Local Subtitle File loader (.vtt or .srt converted or loaded)
+            subtitleFileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const fileURL = URL.createObjectURL(file);
+                const track = document.createElement('track');
+                track.kind = 'subtitles';
+                track.label = file.name;
+                track.srclang = 'en';
+                track.src = fileURL;
+                track.default = true;
+                
+                video.appendChild(track);
+                setTimeout(() => {
+                    refreshSubtitlesList();
+                    // turn on latest track
+                    video.textTracks[video.textTracks.length - 1].mode = 'showing';
+                    subtitlesDropdown.classList.add('hidden');
+                    showToast(`Loaded subtitle: ${file.name}`);
+                }, 200);
+            });
+
+
+
+            // Multiple Audio Tracks support detection
+            function checkAudioTracks() {
+                // HTML5 video audioTracks API (supported in Chromium browsers)
+                if (video.audioTracks && video.audioTracks.length > 1) {
+                    audioTracksContainer.style.display = 'block';
+                    audioTracksList.innerHTML = '';
+                    for (let i = 0; i < video.audioTracks.length; i++) {
+                        const track = video.audioTracks[i];
+                        const btn = document.createElement('button');
+                        btn.className = `w-full text-left px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition ${track.enabled ? 'text-blue-400 font-semibold' : ''}`;
+                        btn.textContent = track.label || `Audio Track ${i + 1} (${track.language || 'Default'})`;
+                        btn.addEventListener('click', () => {
+                            for (let j = 0; j < video.audioTracks.length; j++) {
+                                video.audioTracks[j].enabled = (j === i);
+                            }
+                            audioDropdown.classList.add('hidden');
+                            showToast(`Switched Audio: ${btn.textContent}`);
+                            checkAudioTracks();
+                        });
+                        audioTracksList.appendChild(btn);
+                    }
+                } else {
+                    audioTracksContainer.style.display = 'none';
+                }
+            }
+
+
+
+            audioMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                audioDropdown.classList.toggle('hidden');
+                subtitlesDropdown.classList.add('hidden');
+                settingsDropdown.classList.add('hidden');
+            });
+
+
+
+            // Settings dropdown
+            settingsMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                settingsDropdown.classList.toggle('hidden');
+                subtitlesDropdown.classList.add('hidden');
+                audioDropdown.classList.add('hidden');
+            });
+
+
+
+            speedOptions.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const speed = parseFloat(btn.getAttribute('data-speed'));
+                    video.playbackRate = speed;
+                    speedOptions.forEach(b => b.className = "speed-option text-xs py-1.5 rounded bg-slate-800 text-slate-200 hover:bg-blue-600 transition");
+                    btn.className = "speed-option text-xs py-1.5 rounded bg-blue-600 text-white font-semibold transition";
+                    settingsDropdown.classList.add('hidden');
+                    showToast(`Playback speed: ${speed}x`);
+                });
+            });
+
+
+
+            loopCheckbox.addEventListener('change', (e) => {
+                video.loop = e.target.checked;
+                showToast(video.loop ? "Loop enabled" : "Loop disabled");
+            });
+
+
+
+            // Close dropdowns on outside click
+            window.addEventListener('click', () => {
+                subtitlesDropdown.classList.add('hidden');
+                audioDropdown.classList.add('hidden');
+                settingsDropdown.classList.add('hidden');
+            });
+
+
+
+            // Local File Uploader
+            localFileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const fileURL = URL.createObjectURL(file);
+                loadVideo(fileURL, file.name, "Local uploaded media file");
+            });
+
+
+
+            // Drag and drop support
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-blue-500', 'bg-blue-600/10');
+            });
+
+
+
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('border-blue-500', 'bg-blue-600/10');
+            });
+
+
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-blue-500', 'bg-blue-600/10');
+                const file = e.dataTransfer.files[0];
+                if (!file) return;
+                
+                if (file.name.endsWith('.vtt') || file.name.endsWith('.srt')) {
+                    const fileURL = URL.createObjectURL(file);
+                    const track = document.createElement('track');
+                    track.kind = 'subtitles';
+                    track.label = file.name;
+                    track.srclang = 'en';
+                    track.src = fileURL;
+                    track.default = true;
+                    video.appendChild(track);
+                    setTimeout(() => {
+                        refreshSubtitlesList();
+                        video.textTracks[video.textTracks.length - 1].mode = 'showing';
+                        showToast(`Loaded subtitle: ${file.name}`);
+                    }, 200);
+                } else if (file.type.startsWith('video/') || file.name.endsWith('.mkv') || file.name.endsWith('.avi')) {
+                    const fileURL = URL.createObjectURL(file);
+                    loadVideo(fileURL, file.name, "Local drag-and-drop media file");
+                } else {
+                    showToast("Unsupported file format.", "error");
+                }
+            });
+
+
+
+            // URL Modal Controls
+            openUrlModalBtn.addEventListener('click', () => {
+                urlModal.classList.remove('hidden');
+                urlInputField.focus();
+            });
+
+
+
+            closeUrlModalBtn.addEventListener('click', () => urlModal.classList.add('hidden'));
+            cancelUrlBtn.addEventListener('click', () => urlModal.classList.add('hidden'));
+
+
+
+            loadUrlBtn.addEventListener('click', () => {
+                const url = urlInputField.value.trim();
+                if (!url) return;
+                loadVideo(url, "Custom Stream URL", url);
+                urlModal.classList.add('hidden');
+                urlInputField.value = '';
+            });
+
+
+
+            // Share / Copy Link
+            shareBtn.addEventListener('click', () => {
+                const dummy = document.createElement('input');
+                document.body.appendChild(dummy);
+                dummy.value = video.src;
+                dummy.select();
+                document.execCommand('copy');
+                document.body.removeChild(dummy);
+                showToast("Video source URL copied to clipboard!");
+            });
+
+
+
+            restartBtn.addEventListener('click', () => {
+                video.currentTime = 0;
+                video.play();
+                showToast("Video restarted");
+            });
+
+
+
+        });
+    </script>
+</body>
+</html>
+

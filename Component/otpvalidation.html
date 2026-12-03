@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern OTP Verification</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: rgba(20, 25, 38, 0.88);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --bad: #f43f5e;
+      --bad-bg: rgba(244, 63, 94, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.22), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.14), transparent 45%),
+        var(--bg);
+    }
+
+    .otp-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      border-radius: 22px;
+      padding: 32px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      transition: transform 0.25s ease;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .otp-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .otp-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .otp-input {
+      width: 100%;
+      height: 58px;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(15, 20, 32, 0.9);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      outline: none;
+      caret-color: var(--accent);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease, background 0.2s ease;
+    }
+
+    .otp-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-glow);
+      transform: translateY(-2px);
+    }
+
+    .otp-slot.loading .otp-input {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    }
+
+    .otp-slot.valid .otp-input {
+      border-color: var(--ok);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .otp-slot.invalid .otp-input {
+      border-color: var(--bad);
+      background: rgba(244, 63, 94, 0.08);
+      animation: shake 0.32s ease;
+    }
+
+    /* Per-digit loader spinner + status indicator below each box */
+    .digit-indicator {
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(245, 158, 11, 0.25);
+      border-top-color: #fbbf24;
+      border-radius: 50%;
+      display: none;
+      animation: spin 0.65s linear infinite;
+    }
+
+    .otp-slot.loading .spinner {
+      display: block;
+    }
+
+    .badge-icon {
+      display: none;
+      font-size: 12px;
+    }
+
+    .otp-slot.valid .badge-icon.ok-mark {
+      display: inline;
+      color: var(--ok);
+    }
+
+    .otp-slot.invalid .badge-icon.bad-mark {
+      display: inline;
+      color: var(--bad);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .result-banner {
+      min-height: 46px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      margin-bottom: 18px;
+      transition: all 0.25s ease;
+    }
+
+    .result-banner.idle {
+      background: rgba(148, 163, 184, 0.08);
+      border-color: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .result-banner.checking {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .result-banner.valid {
+      background: var(--ok-bg);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      animation: pop 0.28s ease;
+    }
+
+    .result-banner.invalid {
+      background: var(--bad-bg);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+      animation: pop 0.28s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.97); opacity: 0.7; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    button {
+      padding: 10px 18px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    button:hover {
+      background: rgba(51, 65, 85, 0.95);
+      transform: translateY(-1px);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: #818cf8;
+    }
+
+    button.primary:hover {
+      background: #4f46e5;
+    }
+
+    .rules-hint {
+      margin-top: 18px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    code {
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <main class="otp-card">
+    <h1>Enter Verification Code</h1>
+    <p class="subtitle">
+      Each digit runs a loader and its own rule before final OTP validation.
+    </p>
+
+    <div class="otp-grid" id="otpGrid" role="group" aria-label="6-digit OTP input"></div>
+
+    <div id="resultBanner" class="result-banner idle">
+      Enter all 6 digits to verify OTP
+    </div>
+
+    <div class="actions">
+      <button type="button" id="verifyBtn" class="primary">Verify OTP</button>
+      <button type="button" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="rules-hint">
+      Demo per-digit rules: D1 <code>&gt; 0</code>, D2 even (<code>0,2,4,6,8</code>), D3 odd (<code>1,3,5,7,9</code>), D4 <code>&lt;= 7</code>, D5 prime (<code>2,3,5,7</code>), D6 <code>&gt;= 2</code> (e.g. <code>121324</code>).
+    </div>
+  </main>
+
+  <script>
+    // Custom condition logic for each digit index (0..5)
+    const digitRules = [
+      { label: "D1 > 0", test: (d) => d >= 1 },
+      { label: "D2 even", test: (d) => d % 2 === 0 },
+      { label: "D3 odd", test: (d) => d % 2 === 1 },
+      { label: "D4 <= 7", test: (d) => d <= 7 },
+      { label: "D5 prime", test: (d) => [2, 3, 5, 7].includes(d) },
+      { label: "D6 >= 2", test: (d) => d >= 2 },
+    ];
+
+    const otpGrid = document.getElementById("otpGrid");
+    const resultBanner = document.getElementById("resultBanner");
+    const verifyBtn = document.getElementById("verifyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+
+    const inputs = [];
+    const slots = [];
+    const digitStates = Array(digitRules.length).fill({ checked: false, valid: false });
+    const timers = Array(digitRules.length).fill(null);
+
+    // Build 6 OTP slots with per-digit loader + status mark
+    digitRules.forEach((rule, idx) => {
+      const slot = document.createElement("div");
+      slot.className = "otp-slot";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.maxLength = 1;
+      input.autocomplete = "one-time-code";
+      input.className = "otp-input";
+      input.setAttribute("aria-label", `Digit ${idx + 1} (${rule.label})`);
+
+      const indicator = document.createElement("div");
+      indicator.className = "digit-indicator";
+
+      const spinner = document.createElement("span");
+      spinner.className = "spinner";
+
+      const okMark = document.createElement("span");
+      okMark.className = "badge-icon ok-mark";
+      okMark.textContent = "✓";
+
+      const badMark = document.createElement("span");
+      badMark.className = "badge-icon bad-mark";
+      badMark.textContent = "✕";
+
+      indicator.append(spinner, okMark, badMark);
+      slot.append(input, indicator);
+      otpGrid.append(slot);
+
+      inputs.push(input);
+      slots.push(slot);
+    });
+
+    function setBanner(type, text) {
+      resultBanner.className = `result-banner ${type}`;
+      resultBanner.textContent = text;
+    }
+
+    function resetSlotState(idx) {
+      if (timers[idx]) {
+        clearTimeout(timers[idx]);
+        timers[idx] = null;
+      }
+      slots[idx].classList.remove("loading", "valid", "invalid");
+      digitStates[idx] = { checked: false, valid: false };
+    }
+
+    function evaluateFinalOtp() {
+      const anyLoading = slots.some((s) => s.classList.contains("loading"));
+      const raw = inputs.map((i) => i.value).join("");
+
+      if (raw.length < inputs.length) {
+        setBanner("idle", `Entered ${raw.length} of ${inputs.length} digits`);
+        return;
+      }
+
+      if (anyLoading) {
+        setBanner("checking", "Checking each digit...");
+        return;
+      }
+
+      const allValid = digitStates.every((st) => st.checked && st.valid);
+      if (allValid) {
+        setBanner("valid", `OTP Valid (${raw})`);
+      } else {
+        const failedIndices = digitStates
+          .map((st, i) => (!st.valid ? `D${i + 1}` : null))
+          .filter(Boolean);
+        setBanner("invalid", `OTP Not Valid — check ${failedIndices.join(", ")}`);
+      }
+    }
+
+    function validateDigitWithLoader(idx) {
+      const val = inputs[idx].value;
+      resetSlotState(idx);
+
+      if (!/^[0-9]$/.test(val)) {
+        inputs[idx].value = "";
+        evaluateFinalOtp();
+        return;
+      }
+
+      const num = Number(val);
+      slots[idx].classList.add("loading");
+      setBanner("checking", `Validating digit ${idx + 1}...`);
+
+      // Per-digit loader animation before applying condition logic
+      timers[idx] = setTimeout(() => {
+        const passed = digitRules[idx].test(num);
+        slots[idx].classList.remove("loading");
+        slots[idx].classList.add(passed ? "valid" : "invalid");
+        digitStates[idx] = { checked: true, valid: passed };
+        evaluateFinalOtp();
+      }, 380);
+    }
+
+    inputs.forEach((input, idx) => {
+      input.addEventListener("input", () => {
+        const cleaned = input.value.replace(/\D/g, "").slice(-1);
+        input.value = cleaned;
+
+        if (cleaned) {
+          validateDigitWithLoader(idx);
+          if (idx < inputs.length - 1) {
+            inputs[idx + 1].focus();
+          }
+        } else {
+          resetSlotState(idx);
+          evaluateFinalOtp();
+        }
+      });
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !input.value && idx > 0) {
+          inputs[idx - 1].focus();
+          inputs[idx - 1].value = "";
+          resetSlotState(idx - 1);
+          evaluateFinalOtp();
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          inputs[idx - 1].focus();
+        } else if (e.key === "ArrowRight" && idx < inputs.length - 1) {
+          inputs[idx + 1].focus();
+        } else if (e.key === "Enter") {
+          evaluateFinalOtp();
+        }
+      });
+
+      input.addEventListener("paste", (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData || window.clipboardData)
+          .getData("text")
+          .replace(/\D/g, "")
+          .slice(0, inputs.length);
+
+        if (!pasted) return;
+
+        for (let i = 0; i < inputs.length; i++) {
+          inputs[i].value = pasted[i] || "";
+          if (inputs[i].value) {
+            validateDigitWithLoader(i);
+          } else {
+            resetSlotState(i);
+          }
+        }
+
+        const focusIdx = Math.min(pasted.length, inputs.length - 1);
+        inputs[focusIdx].focus();
+      });
+    });
+
+    verifyBtn.addEventListener("click", () => {
+      // Re-run validation on any filled digit that hasn't finished yet
+      inputs.forEach((inp, i) => {
+        if (inp.value && !digitStates[i].checked && !slots[i].classList.contains("loading")) {
+          validateDigitWithLoader(i);
+        }
+      });
+      evaluateFinalOtp();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputs.forEach((inp, i) => {
+        inp.value = "";
+        resetSlotState(i);
+      });
+      setBanner("idle", "Enter all 6 digits to verify OTP");
+      inputs[0].focus();
+    });
+
+    inputs[0].focus();
+  </script>
+</body>
+</html>
