@@ -477,7 +477,7 @@
     },
      {
         "id": 29,
-        "categoryId": 7,
+        "categoryId": 3,
         "category": "breadcrumb",
         "elementName": "breadcrumb component",
         "routeName": "breadcrumb-component",
