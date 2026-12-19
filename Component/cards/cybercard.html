@@ -1,0 +1,257 @@
+
+<style>
+    /* Fully isolated container */
+    .cyber-container {
+        position: relative;
+        width: 100%;
+        max-width: 340px;
+        height: 440px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #05050a;
+        font-family: 'Courier New', Courier, monospace;
+        overflow: hidden;
+        border-radius: 20px;
+        border: 1px solid rgba(0, 243, 255, 0.2);
+    }
+
+
+
+    /* Rotating background neon border gradient */
+    .cyber-container .cyber-glow-border {
+        position: absolute;
+        width: 150%;
+        height: 150%;
+        background: conic-gradient(from 0deg at 50% 50%, #00f3ff 0deg, #ff0055 120deg, #7000ff 240deg, #00f3ff 360deg);
+        animation: rotateNeon 6s linear infinite;
+        opacity: 0.35;
+        filter: blur(20px);
+    }
+
+
+
+    @keyframes rotateNeon {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+
+
+    /* Glassmorphism Inner Card */
+    .cyber-container .cyber-card {
+        position: relative;
+        z-index: 2;
+        width: 300px;
+        height: 400px;
+        padding: 25px;
+        background: rgba(10, 10, 20, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: 16px;
+        border: 1px solid rgba(0, 243, 255, 0.4);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+
+
+    .cyber-container .cyber-card:hover {
+        border-color: #00f3ff;
+        box-shadow: 0 0 25px rgba(0, 243, 255, 0.3);
+    }
+
+
+
+    /* Card Header */
+    .cyber-container .cyber-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        letter-spacing: 1px;
+    }
+
+
+
+    .cyber-container .cyber-badge {
+        background: rgba(0, 243, 255, 0.15);
+        color: #00f3ff;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid rgba(0, 243, 255, 0.3);
+    }
+
+
+
+    .cyber-container .cyber-id {
+        color: #ff0055;
+    }
+
+
+
+    /* Animated Icon Centerpiece */
+    .cyber-container .cyber-icon-wrap {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+
+
+    .cyber-container .cyber-ring {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        border: 2px dashed rgba(255, 0, 85, 0.6);
+        border-radius: 50%;
+        animation: spinRing 10s linear infinite;
+    }
+
+
+
+    @keyframes spinRing {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(-360deg); }
+    }
+
+
+
+    .cyber-container .cyber-core {
+        font-size: 32px;
+        animation: pulseCore 1.5s ease-in-out infinite alternate;
+    }
+
+
+
+    @keyframes pulseCore {
+        0% { transform: scale(0.9); opacity: 0.6; }
+        100% { transform: scale(1.15); opacity: 1; text-shadow: 0 0 15px #00f3ff; }
+    }
+
+
+
+    /* Typography */
+    .cyber-container .cyber-title {
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: bold;
+        letter-spacing: 2px;
+        text-align: center;
+    }
+
+
+
+    .cyber-container .cyber-desc {
+        color: #8a8ab0;
+        font-size: 12px;
+        line-height: 1.4;
+        text-align: center;
+    }
+
+
+
+    /* Footer Status */
+    .cyber-container .cyber-footer {
+        font-size: 10px;
+        color: #00f3ff;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+
+
+    .cyber-container .cyber-status {
+        width: 6px;
+        height: 6px;
+        background-color: #00f3ff;
+        border-radius: 50%;
+        box-shadow: 0 0 8px #00f3ff;
+        animation: blinkStatus 1s ease-in-out infinite alternate;
+    }
+
+
+
+    @keyframes blinkStatus {
+        0% { opacity: 0.2; }
+        100% { opacity: 1; }
+    }
+</style>
+
+
+
+<div class="cyber-container" id="cyberWidget">
+    <!-- Rotating Neon Border Glow -->
+    <div class="cyber-glow-border"></div>
+    
+    <!-- Main Content Box -->
+    <div class="cyber-card" id="cyberCard">
+        <div class="cyber-header">
+            <span class="cyber-badge">SYS.ON</span>
+            <span class="cyber-id">ID: #8094</span>
+        </div>
+        <div class="cyber-icon-wrap">
+            <div class="cyber-ring"></div>
+            <div class="cyber-core">⚡</div>
+        </div>
+        <div class="cyber-title">QUANTUM CORE</div>
+        <div class="cyber-desc">Neural interface synchronized. Move cursor to calibrate holographic matrix frequency.</div>
+        <div class="cyber-footer">
+            <span class="cyber-status"></span> STATUS: ACTIVE
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<script>
+    (function() {
+        const container = document.getElementById('cyberWidget');
+        const card = document.getElementById('cyberCard');
+
+
+
+        // Mousemove coordinate tracking for subtle depth translation
+        container.addEventListener('mousemove', (e) => {
+            const rect = container.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+
+
+
+            const moveX = (x / (rect.width / 2)) * 8;
+            const moveY = (y / (rect.height / 2)) * 8;
+
+
+
+            card.style.transform = `translate(${moveX}px, ${moveY}px)`;
+        });
+
+
+
+        // Reset position when mouse leaves
+        container.addEventListener('mouseleave', () => {
+            card.style.transform = 'translate(0px, 0px)';
+            card.style.transition = 'transform 0.5s ease';
+        });
+
+
+
+        container.addEventListener('mouseenter', () => {
+            card.style.transition = 'none';
+        });
+    })();
+</script>
