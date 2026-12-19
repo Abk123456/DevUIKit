@@ -9,11 +9,18 @@
     <style>
         :root {
             --primary: #6366f1;
+            --primary-hover: #4f46e5;
             --surface: #1e293b;
+            --surface-elevated: #273549;
             --background: #0f172a;
             --text: #f8fafc;
             --text-muted: #94a3b8;
             --border: #334155;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
@@ -25,14 +32,14 @@
         }
 
         .container {
-            max-width: 800px;
+            max-width: 1100px;
             margin: 0 auto;
         }
 
         .category-badge {
             display: inline-block;
             background-color: rgba(99, 102, 241, 0.15);
-            color: var(--primary);
+            color: #818cf8;
             padding: 0.25rem 0.75rem;
             border-radius: 9999px;
             font-size: 0.85rem;
@@ -42,11 +49,126 @@
         }
 
         code {
-            background-color: rgba(255, 255, 255, 0.05);
-            padding: 0.2rem 0.4rem;
+            background-color: rgba(255, 255, 255, 0.06);
+            padding: 0.2rem 0.45rem;
             border-radius: 4px;
             font-family: monospace;
             color: #38bdf8;
+        }
+
+        /* Full-width UI Showcase Box */
+        .ui-showcase-box {
+            width: 100%;
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .ui-showcase-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.9rem 1.25rem;
+            background-color: var(--surface-elevated);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .ui-showcase-title {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+
+        .ui-showcase-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.5rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.18s ease;
+        }
+
+        .btn-copy {
+            background-color: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .btn-copy:hover {
+            background-color: rgba(255, 255, 255, 0.12);
+            border-color: #475569;
+        }
+
+        .btn-copy.copied {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-page-link {
+            background-color: rgba(99, 102, 241, 0.14);
+            color: #a5b4fc;
+            border-color: rgba(99, 102, 241, 0.35);
+        }
+
+        .btn-page-link:hover {
+            background-color: rgba(99, 102, 241, 0.24);
+        }
+
+        .btn-editor {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-editor:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .ui-preview-stage {
+            width: 100%;
+            min-height: 220px;
+            padding: 2.5rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0b1120;
+            background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        .ui-preview-inner {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .meta-card {
+            background: var(--surface);
+            padding: 1.75rem 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.15);
         }
     </style>
 </head>
@@ -65,10 +187,25 @@
     <script>
         let componentsData = [];
 
+        function copyComponentCode(buttonEl, component) {
+            const snippet = component.code || component.htmlSnippet || `<!-- ${component.title} (${component.routeName}) -->\n<div class="${component.routeName}"></div>`;
+            navigator.clipboard.writeText(snippet).then(() => {
+                const originalHtml = buttonEl.innerHTML;
+                buttonEl.classList.add('copied');
+                buttonEl.innerHTML = `<i class="fa-solid fa-check"></i><span>Copied!</span>`;
+                setTimeout(() => {
+                    buttonEl.classList.remove('copied');
+                    buttonEl.innerHTML = originalHtml;
+                }, 1800);
+            }).catch(() => {
+                alert('Unable to copy automatically.');
+            });
+        }
+
         // Function to render the matched component
         function renderMatchedComponent(component) {
             const mainContentEl = document.getElementById('main-content-area');
-            
+
             if (!component) {
                 mainContentEl.innerHTML = `
                     <div style="text-align: center; padding: 4rem; color: var(--text-muted);">
@@ -81,15 +218,51 @@
                 return;
             }
 
-            // Render your component details view here
+            const editorHref = `editor.html?component=${encodeURIComponent(component.routeName)}`;
+            const devUiPageHref = `devuicomponent.html?component=${encodeURIComponent(component.routeName)}`;
+            const previewMarkup = component.previewHtml || component.htmlSnippet || `
+                <div style="padding: 1rem 1.5rem; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc;">
+                    ${component.title} Preview
+                </div>
+            `;
+
             mainContentEl.innerHTML = `
                 <div class="component-detail-view">
-                    <a href="uidevkitgroup.html" style="display: inline-block; margin-bottom: 1.5rem; color: var(--primary); text-decoration: none;">← Back to Home</a>
+                    <a href="uidevkitgroup.html" style="display: inline-block; margin-bottom: 1.5rem; color: #818cf8; text-decoration: none;">← Back to Home</a>
                     <span class="category-badge">${component.category}</span>
-                    <h1 style="margin: 0.5rem 0 1rem 0; font-size: 2.2rem;">${component.title}</h1>
-                    <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 2rem; line-height: 1.6;">${component.description}</p>
-                    
-                    <div style="background: var(--surface); padding: 2rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                    <h1 style="margin: 0.5rem 0 0.75rem 0; font-size: 2.2rem;">${component.title}</h1>
+                    <p style="font-size: 1.05rem; color: var(--text-muted); margin-bottom: 1.75rem; line-height: 1.6;">${component.description}</p>
+
+                    <!-- Full-Width UI Showcase Box -->
+                    <div class="ui-showcase-box">
+                        <div class="ui-showcase-header">
+                            <div class="ui-showcase-title">
+                                <i class="fa-solid fa-display" style="color: #818cf8;"></i>
+                                <span>Live UI Preview</span>
+                            </div>
+                            <div class="ui-showcase-actions">
+                                <button type="button" id="copy-component-btn" class="btn btn-copy" title="Copy component code">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>Copy</span>
+                                </button>
+                                <a href="${devUiPageHref}" class="btn btn-page-link" title="Open DevUI Component Page">
+                                    <i class="fa-solid fa-up-right-from-square"></i>
+                                    <span>DevUI Component</span>
+                                </a>
+                                <a href="${editorHref}" class="btn btn-editor" title="Open in Editor Tool">
+                                    <i class="fa-solid fa-sliders"></i>
+                                    <span>Editor Tool</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="ui-preview-stage">
+                            <div id="ui-preview-container" class="ui-preview-inner">
+                                ${previewMarkup}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="meta-card">
                         <h3 style="margin-top: 0; color: #f1f5f9;">Component Source Files</h3>
                         <ul style="line-height: 2; padding-left: 1.2rem; margin-bottom: 0;">
                             <li>HTML File: <code>${component.htmlFile}</code></li>
@@ -100,17 +273,16 @@
                     </div>
                 </div>
             `;
+
+            const copyBtn = document.getElementById('copy-component-btn');
+            copyBtn.addEventListener('click', () => copyComponentCode(copyBtn, component));
         }
 
         // Main execution flow on page load
         document.addEventListener('DOMContentLoaded', () => {
-            // 1. Get parameter value from the URL query string (e.g. ?search=floating-textbox)
             const urlParams = new URLSearchParams(window.location.search);
-            const searchValue = ( urlParams.get('p') || urlParams.get('search') || urlParams.get('name') || urlParams.get('route') || '').toLowerCase().trim();
+            const searchValue = (urlParams.get('p') || urlParams.get('search') || urlParams.get('name') || urlParams.get('route') || '').toLowerCase().trim();
 
-            console.log("Parameter received from URL:", searchValue);
-
-            // 2. Fetch the JSON object list
             fetch("devuikitobject.json")
                 .then(res => {
                     if (!res.ok) {
@@ -119,31 +291,28 @@
                     return res.json();
                 })
                 .then(data => {
-                    componentsData = data; 
-                    console.log(`Successfully loaded ${componentsData.length} components!`);
-                    
+                    componentsData = data;
+
                     if (!searchValue) {
                         renderMatchedComponent(null);
                         return;
                     }
 
-                    // 3. Match the parameter with your object fields
-                    const matchedComponent = componentsData.find(x => 
+                    const matchedComponent = componentsData.find(x =>
                         x.routeName.toLowerCase() === searchValue ||
                         x.elementName.toLowerCase().includes(searchValue) ||
                         x.title.toLowerCase().includes(searchValue)
                     );
 
-                    // 4. Render the component based on the match
                     renderMatchedComponent(matchedComponent);
                 })
                 .catch(error => {
                     console.error("Failed to fetch devuikitobject.json:", error);
                     document.getElementById('main-content-area').innerHTML = `
                         <div style="text-align: center; padding: 4rem; color: #ef4444;">
-                            <i class="fa-solid circle-xmark" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                            <i class="fa-solid fa-circle-xmark" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                             <h2>Failed to load data</h2>
-                            <p>Could not fetch ` + `devuikitobject.json` + `.</p>
+                            <p>Could not fetch <code>devuikitobject.json</code>.</p>
                         </div>
                     `;
                 });
@@ -151,5 +320,3 @@
     </script>
 </body>
 </html>
-
-
