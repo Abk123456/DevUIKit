@@ -408,6 +408,35 @@
             }
         }
     </style>
+
+    <style>
+        /* Inside <style> */
+.tag-slider-container {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    white-space: nowrap;
+    scroll-behavior: smooth;
+    flex-grow: 1;
+    padding: 0.25rem 0;
+    scrollbar-width: none;
+    cursor: grab;
+}
+
+.tag-slider-container.is-dragging {
+    cursor: grabbing;
+    scroll-behavior: auto;
+}
+
+.tag-slider-container::-webkit-scrollbar {
+    display: none;
+}
+
+.tag-slider-container .tag-btn {
+    user-select: none;
+}
+
+    </style>
 </head>
 <body>
 
@@ -416,8 +445,8 @@
         
         <!-- HEADER NAVBAR -->
         <header>
-            <a href="?" class="brand-title">
-                <i class="fa-solid fa-cubes"></i> UI Registry
+            <a href="index.html" class="brand-title">
+                <i class="fa-solid fa-cubes"></i> UI Dev Kit
             </a>
             <div class="header-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -716,6 +745,57 @@
                     `;
                 });
         });
+
+
+            // Inside <script>
+function enableTagMouseDrag() {
+    let isMouseDown = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+    let dragDistance = 0;
+
+    tagSliderEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isMouseDown = true;
+        dragDistance = 0;
+        startX = e.pageX - tagSliderEl.offsetLeft;
+        startScrollLeft = tagSliderEl.scrollLeft;
+        tagSliderEl.classList.add('is-dragging');
+    });
+
+    tagSliderEl.addEventListener('mousemove', (e) => {
+        if (!isMouseDown) return;
+        e.preventDefault();
+        const x = e.pageX - tagSliderEl.offsetLeft;
+        const walk = (x - startX) * 1.25;
+        dragDistance = Math.abs(x - startX);
+        tagSliderEl.scrollLeft = startScrollLeft - walk;
+    });
+
+    function stopDragging() {
+        if (!isMouseDown) return;
+        isMouseDown = false;
+        tagSliderEl.classList.remove('is-dragging');
+        setTimeout(() => {
+            dragDistance = 0;
+        }, 0);
+    }
+
+    tagSliderEl.addEventListener('mouseup', stopDragging);
+    tagSliderEl.addEventListener('mouseleave', stopDragging);
+
+    // Prevent tag filter click if the user dragged across tags
+    tagSliderEl.addEventListener('click', (e) => {
+        if (dragDistance > 6) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+}
+
+enableTagMouseDrag();
+
+
     </script>
 </body>
 </html>
