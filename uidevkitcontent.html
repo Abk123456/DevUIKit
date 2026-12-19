@@ -218,8 +218,9 @@
                 return;
             }
 
-            const editorHref = `editor.html?component=${encodeURIComponent(component.routeName)}`;
-            const devUiPageHref = `devuicomponent.html?component=${encodeURIComponent(component.routeName)}`;
+          
+            const devUiPageHref = `https://abk123456.github.io/EditorTool/QuickWebTool.html`;
+
             const previewMarkup = component.previewHtml || component.htmlSnippet || `
                 <div style="padding: 1rem 1.5rem; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc;">
                     ${component.title} Preview
@@ -249,10 +250,7 @@
                                     <i class="fa-solid fa-up-right-from-square"></i>
                                     <span>DevUI Component</span>
                                 </a>
-                                <a href="${editorHref}" class="btn btn-editor" title="Open in Editor Tool">
-                                    <i class="fa-solid fa-sliders"></i>
-                                    <span>Editor Tool</span>
-                                </a>
+                                
                             </div>
                         </div>
                         <div class="ui-preview-stage">
