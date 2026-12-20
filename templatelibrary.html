@@ -13,6 +13,165 @@
     
     <link rel="stylesheet" href="uidevkit.css" />
 
+      <style>
+  footer.modern-footer {
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  footer.modern-footer .footer-container {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 2.25rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  @media (min-width: 640px) {
+    footer.modern-footer .footer-container {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
+    }
+  }
+
+  footer.modern-footer .footer-col-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #0f172a;
+    margin: 0 0 1rem 0;
+  }
+
+  footer.modern-footer .footer-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    align-items: flex-start;
+  }
+
+  footer.modern-footer .footer-link {
+    color: #475569;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: color 0.18s ease, transform 0.18s ease;
+  }
+
+  footer.modern-footer .footer-link:hover,
+  footer.modern-footer .footer-link:focus-visible {
+    color: #4f46e5;
+    transform: translateX(2px);
+    outline: none;
+  }
+
+  footer.modern-footer .footer-link[aria-current="page"],
+  footer.modern-footer .footer-dropdown-link[aria-current="page"] {
+    color: #4f46e5;
+    font-weight: 600;
+  }
+
+  footer.modern-footer .footer-dropdown {
+    position: relative;
+    display: inline-block;
+  }
+
+  footer.modern-footer .footer-dropdown-trigger {
+    cursor: pointer;
+  }
+
+  footer.modern-footer .footer-caret {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  footer.modern-footer .footer-dropdown:hover .footer-caret,
+  footer.modern-footer .footer-dropdown:focus-within .footer-caret {
+    transform: rotate(180deg);
+    color: #4f46e5;
+  }
+
+  footer.modern-footer .footer-dropdown-menu {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem;
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.45rem);
+    min-width: 11rem;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.625rem;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -6px rgba(15, 23, 42, 0.08);
+    z-index: 20;
+  }
+
+  footer.modern-footer .footer-dropdown:hover .footer-dropdown-menu,
+  footer.modern-footer .footer-dropdown:focus-within .footer-dropdown-menu {
+    display: block;
+  }
+
+  footer.modern-footer .footer-dropdown-link {
+    display: block;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.4rem;
+    color: #475569;
+    text-decoration: none;
+    font-size: 0.8125rem;
+    text-transform: capitalize;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  footer.modern-footer .footer-dropdown-link:hover,
+  footer.modern-footer .footer-dropdown-link:focus-visible {
+    background-color: #eef2ff;
+    color: #4f46e5;
+    outline: none;
+  }
+
+  footer.modern-footer .footer-bottom {
+    border-top: 1px solid #f1f5f9;
+    background-color: #f8fafc;
+    padding: 1.1rem 1.5rem;
+  }
+
+  footer.modern-footer .footer-bottom-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+
+  @media (min-width: 640px) {
+    footer.modern-footer .footer-bottom-inner {
+      flex-direction: row;
+      text-align: left;
+    }
+  }
+
+  footer.modern-footer .footer-copy,
+  footer.modern-footer .footer-tagline {
+    margin: 0;
+  }
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
@@ -25,7 +184,7 @@
                 
                 <!-- Brand / Logo -->
                 <div class="flex items-center space-x-3 shrink-0">
-                    <a href="#" class="flex items-center space-x-2 group">
+                    <a href="index.html" class="flex items-center space-x-2 group">
                         <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform duration-300">
                             <i class="fa-solid fa-layer-group text-base"></i>
                         </div>
@@ -61,7 +220,7 @@
 
                 <!-- Right Action Link -->
                 <div class="hidden md:flex items-center space-x-3 shrink-0">
-                    <a href="#" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors">Documentation</a>
+                    <!-- <a href="#" class="text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors">Documentation</a> -->
                     <a href="templatelibrary.html" class="px-4 py-2 rounded-full text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-500/20 transition-all">
                         Template Library
                     </a>
@@ -195,13 +354,103 @@
 
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-slate-100 py-8 text-center text-sm text-slate-500">
-        <p>© 2026 UIStack Component Library. Built with Tailwind CSS & JavaScript.</p>
-    </footer>
+   
+    <!-- Footer -->
+
+<footer class="modern-footer">
+  <div class="footer-container">
+
+    <!-- Quick Links -->
+    <div>
+      <h3 class="footer-col-title">Quick Links</h3>
+      <ul class="footer-list">
+        <li><a href="index.html" class="footer-link">DevUIKit</a></li>
+        <li><a href="https://jsonexcel.online" class="footer-link">Json Formatter Tool</a></li>
+        <li><a href="https://abk123456.github.io/Portfolio/" class="footer-link">Abkar</a></li>
+        <li><a href="https://downloadpdf.online/index.html" class="footer-link">Quick Conversion Tool</a></li>
+        <li><a href="https://abk123456.github.io/DevUIKit/" class="footer-link">Multi Web Tool</a></li>
+        <li><a href="https://iampic.runasp.net/home" class="footer-link">Download Free Media</a></li>
+        <li><a href="http://socialviewtracker.runasp.net" class="footer-link">Find Your Channel</a></li>
+      </ul>
+    </div>
+
+    <!-- More Pages -->
+    <div>
+      <h3 class="footer-col-title">More Pages</h3>
+      <ul class="footer-list">
+        <li><a href="about.html" class="footer-link">About</a></li>
+        <li><a href="privacy-policy.html" class="footer-link">Privacy Policy</a></li>
+        <li><a href="terms.html" class="footer-link">Terms</a></li>
+        <li><a href="contact.html" class="footer-link">Contact</a></li>
+      </ul>
+    </div>
+
+    <!-- Explore & Portfolio Hover Dropdown -->
+    <div>
+      <h3 class="footer-col-title">Explore</h3>
+      <ul class="footer-list">
+        <li class="footer-dropdown">
+          <a href="#" class="footer-link footer-dropdown-trigger">
+            <span>Portfolio</span>
+            <span class="footer-caret" aria-hidden="true">▾</span>
+          </a>
+          <ul class="footer-dropdown-menu">
+            <li><a href="#" class="footer-dropdown-link">system</a></li>
+            <li><a href="#" class="footer-dropdown-link">conversion</a></li>
+            <li><a href="#" class="footer-dropdown-link">Data</a></li>
+            <li><a href="#" class="footer-dropdown-link">new</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- Copyright Line -->
+  <div class="footer-bottom">
+    <div class="footer-bottom-inner">
+      <p class="footer-copy">© <span class="FooterYear"></span> Build by AbK. All rights reserved.</p>
+      <p class="footer-tagline">Ui Development Kit, designed for modern web applications.</p>
+    </div>
+  </div>
+</footer>
 
 
 
     <!-- Interactive Filtering & Search Animation Logic -->
-    <script src="uidevkit.js"></script>
+   <script src="uidevkit.js"></script>
+    
+
+ <script>
+  (() => {
+    const footer = document.querySelector("footer");
+    if (!footer) return;
+
+    const year = new Date().getFullYear();
+    footer.querySelectorAll(".FooterYear").forEach((el) => {
+      el.textContent = year;
+    });
+
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    footer.querySelectorAll("ul a").forEach((link) => {
+      const href = (link.getAttribute("href") || "").trim();
+      if (!href || href === "#") return;
+
+      try {
+        const resolvedUrl = new URL(href, window.location.href);
+        const linkPage = resolvedUrl.pathname.split("/").pop() || "index.html";
+        if (resolvedUrl.origin === window.location.origin && linkPage === currentPage) {
+          link.setAttribute("aria-current", "page");
+        }
+      } catch {
+        if (href === currentPage) {
+          link.setAttribute("aria-current", "page");
+        }
+      }
+    });
+  })();
+ </script>
+
+
 </body>
 </html>
