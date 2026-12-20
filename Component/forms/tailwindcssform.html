@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Components</title>
+  <!-- Tailwind CSS for utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+
+
+  <style>
+    .category-section {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    }
+
+    .category-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #3b82f6;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .item-card {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .item-card h3 {
+      font-size: 1rem;
+      color: #64748b;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-field:focus {
+      border-color: #3b82f6;
+    }
+
+    .input-with-button {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      background-color: #3b82f6;
+      color: #ffffff;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background-color 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background-color: #2563eb;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Main Content Grid Demonstrating Search & Filtering -->
+  <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+
+    <!-- CATEGORY 1: Headings & Textboxes -->
+    <section class="category-section">
+      <h2 class="category-title">Form Components With text box</h2>
+
+      <div class="items-grid">
+        <!-- Textbox 1 -->
+        <div class="item-card">
+          <h3>Standard Textboxes</h3>
+          <input type="text" class="input-field" id="textbox1" placeholder="Textbox 1 (e.g., First Name)">
+        </div>
+
+        <!-- Textbox 2 -->
+        <div class="item-card">
+          <h3>Standard Textboxes</h3>
+          <input type="text" class="input-field" id="textbox2" placeholder="Textbox 2 (e.g., Last Name)">
+        </div>
+
+        <!-- Textbox with Button -->
+        <div class="item-card">
+          <h3>Textbox with Action Button</h3>
+          <div class="input-with-button">
+            <input type="text" class="input-field" id="actionInput" placeholder="Enter text here...">
+            <button class="btn">Submit</button>
+          </div>
+          <p id="outputMessage" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+</body>
+
+</html>

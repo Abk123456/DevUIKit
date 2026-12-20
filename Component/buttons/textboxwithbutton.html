@@ -1,0 +1,199 @@
+<div class="ftx-container" id="floatingTextbox">
+
+    <style>
+        .ftx-container {
+            position: absolute;
+            width: 330px;
+            background: #1e222b;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 6px 10px;
+            box-shadow:
+                0 10px 25px rgba(0, 0, 0, 0.25),
+                0 2px 6px rgba(0, 0, 0, 0.15);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            z-index: 50;
+            transition:
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                background-color 0.2s ease;
+        }
+
+        .ftx-container:focus-within {
+            background: #232833;
+            border-color: rgba(16, 185, 129, 0.8);
+            box-shadow:
+                0 10px 25px rgba(0, 0, 0, 0.3),
+                0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        .ftx-container .ftx-wrapper {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .ftx-container .ftx-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f3f4f6;
+            font-size: 13px;
+            padding: 16px 105px 4px 4px;
+            line-height: 1.4;
+        }
+
+        .ftx-container .ftx-label {
+            position: absolute;
+            left: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 13px;
+            pointer-events: none;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .ftx-container.ftx-active .ftx-label,
+        .ftx-container .ftx-input:focus~.ftx-label {
+            top: 6px;
+            transform: translateY(0);
+            font-size: 10px;
+            color: #34d399;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .ftx-container .ftx-actions {
+            position: absolute;
+            right: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ftx-container .ftx-clear {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: #9ca3af;
+            font-size: 15px;
+            cursor: pointer;
+            width: 22px;
+            height: 22px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition:
+                background 0.15s ease,
+                color 0.15s ease;
+        }
+
+        .ftx-container .ftx-clear.ftx-visible {
+            display: flex;
+        }
+
+        .ftx-container .ftx-clear:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+        }
+
+        .ftx-container .ftx-verify {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .ftx-container .ftx-verify:hover {
+            background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .ftx-container .ftx-verify:active {
+            transform: translateY(0) scale(0.97);
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+        }
+
+        .ftx-container .ftx-verify-icon {
+            stroke: #ffffff;
+            opacity: 0.9;
+        }
+    </style>
+
+    <div class="ftx-wrapper">
+        <input type="text" id="ftxInput" class="ftx-input" placeholder=" " aria-labelledby="ftxLabel" />
+
+        <label class="ftx-label" id="ftxLabel" for="ftxInput">
+            Enter value
+        </label>
+
+        <div class="ftx-actions">
+            <button type="button" class="ftx-clear" id="ftxClear" title="Clear" aria-label="Clear input">
+                ×
+            </button>
+
+            <button type="button" class="ftx-verify" id="ftxVerify" title="Verify">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                    stroke-linecap="round" stroke-linejoin="round" class="ftx-verify-icon">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                Verify
+            </button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+    (function () {
+        var container = document.getElementById("floatingTextbox");
+        var input = document.getElementById("ftxInput");
+        var clearButton = document.getElementById("ftxClear");
+        var verifyButton = document.getElementById("ftxVerify");
+
+        function updateState() {
+            var hasValue = input.value.trim().length > 0;
+            var isFocused = document.activeElement === input;
+
+            container.classList.toggle("ftx-active", hasValue || isFocused);
+            clearButton.classList.toggle("ftx-visible", hasValue);
+        }
+
+        input.addEventListener("input", updateState);
+        input.addEventListener("focus", updateState);
+        input.addEventListener("blur", updateState);
+
+        clearButton.addEventListener("click", function () {
+            input.value = "";
+            input.focus();
+            updateState();
+
+            // Add your value-changed logic here.
+            console.log("Cleared value:", input.value);
+        });
+
+        verifyButton.addEventListener("click", function () {
+            // Add your verification logic here.
+            console.log("Verify clicked. Value:", input.value);
+        });
+
+        updateState();
+    })();
+</script>

@@ -123,5 +123,10 @@
     "id": 25,
     "value": "footer",
     "text": "Footer"
+  },
+  {
+    "id": 26,
+    "value": "form",
+    "text": "Form"
   }
 ]
