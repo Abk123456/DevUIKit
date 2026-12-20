@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -172,6 +173,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <div class="container">
@@ -187,8 +189,21 @@
     <script>
         let componentsData = [];
 
-        function copyComponentCode(buttonEl, component) {
-            const snippet = component.code || component.htmlSnippet || `<!-- ${component.title} (${component.routeName}) -->\n<div class="${component.routeName}"></div>`;
+      async function copyComponentCode(buttonEl, component) {
+
+            var HTML = "";
+                  try {
+                const res = await fetch(component.htmlFile);
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status} loading ${component.htmlFile}`);
+                }
+                HTML = await res.text();
+            } catch (err) {
+                console.error("Failed to load component HTML:", err);
+            }
+
+            const snippet = HTML || component.code || component.htmlSnippet || `<!-- ${component.title} (${component.routeName}) -->\n<div class="${component.routeName}"></div>`;
+           
             navigator.clipboard.writeText(snippet).then(() => {
                 const originalHtml = buttonEl.innerHTML;
                 buttonEl.classList.add('copied');
@@ -203,7 +218,7 @@
         }
 
         // Function to render the matched component
-        function renderMatchedComponent(component) {
+        async function renderMatchedComponent(component) {
             const mainContentEl = document.getElementById('main-content-area');
 
             if (!component) {
@@ -218,14 +233,28 @@
                 return;
             }
 
-          
+
             const devUiPageHref = `https://abk123456.github.io/EditorTool/QuickWebTool.html`;
 
-            const previewMarkup = component.previewHtml || component.htmlSnippet || `
-                <div style="padding: 1rem 1.5rem; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc;">
-                    ${component.title} Preview
-                </div>
-            `;
+
+            var HTMLContent = "";
+
+            try {
+                const res = await fetch(component.htmlFile);
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status} loading ${component.htmlFile}`);
+                }
+                HTMLContent = await res.text();
+            } catch (err) {
+                console.error("Failed to load component HTML:", err);
+            }
+
+            const previewMarkup = HTMLContent || `
+  <div style="padding: 1rem 1.5rem; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc;">
+    ${component.title} Preview
+  </div>
+`;
+
 
             mainContentEl.innerHTML = `
                 <div class="component-detail-view">
@@ -317,4 +346,5 @@
         });
     </script>
 </body>
+
 </html>

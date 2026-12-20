@@ -491,5 +491,22 @@
         "jsFile": "/components/sparkline-chart/script.js",
         "createdDate": "2026-11-15",
         "featured": true
+    },
+    {
+        "id": 27,
+        "categoryId": 20,
+        "category": "widget",
+        "elementName": "otp validation ui component",
+        "routeName": "otp-validation",
+        "title": "widget otp validation ui component",
+        "shortDescription": "widget otp validation ui component",
+        "description": "widget otp validation ui component",
+        "tags": ["widgets", "otp", "validation"],
+        "previewImage": "",
+        "htmlFile": "./component/widgets/otpvalidation.html",
+        "cssFile": "./component/sparkline-chart/style.css",
+        "jsFile": "./component/sparkline-chart/script.js",
+        "createdDate": "2026-11-15",
+        "featured": true
     }
 ]
