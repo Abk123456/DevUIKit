@@ -30,11 +30,16 @@
             color: var(--text);
             margin: 0;
             padding: 2rem;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         .container {
             max-width: 1100px;
+            width: 100%;
             margin: 0 auto;
+            flex: 1 0 auto;
         }
 
         .category-badge {
@@ -171,6 +176,111 @@
             border: 1px solid var(--border);
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.15);
         }
+
+        /* Footer Styles */
+        .modern-footer {
+            width: 100%;
+            max-width: 1100px;
+            margin: 3rem auto 0;
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .footer-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        .footer-col-title {
+            margin: 0 0 0.9rem 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .footer-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .footer-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.18s ease;
+        }
+
+        .footer-link:hover {
+            color: var(--text);
+        }
+
+        .footer-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .footer-dropdown-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .footer-dropdown-menu {
+            display: none;
+            list-style: none;
+            margin: 0.4rem 0 0 0;
+            padding: 0.45rem 0.75rem;
+            background-color: var(--surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            min-width: 150px;
+        }
+
+        .footer-dropdown:hover .footer-dropdown-menu,
+        .footer-dropdown:focus-within .footer-dropdown-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .footer-dropdown-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.875rem;
+        }
+
+        .footer-dropdown-link:hover {
+            color: #818cf8;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid var(--border);
+            background-color: var(--surface-elevated);
+            padding: 1rem 2rem;
+        }
+
+        .footer-bottom-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .footer-copy,
+        .footer-tagline {
+            margin: 0;
+        }
     </style>
 </head>
 
@@ -186,13 +296,83 @@
         </div>
     </div>
 
+
+    <!-- <div class="meta-card">
+        <h3 style="margin-top: 0; color: #f1f5f9;">Component Source Files</h3>
+        <ul style="line-height: 2; padding-left: 1.2rem; margin-bottom: 0;">
+            <li>HTML File: <code>${component.htmlFile}</code></li>
+            <li>CSS File: <code>${component.cssFile}</code></li>
+            <li>JS File: <code>${component.jsFile}</code></li>
+            <li>Route Name: <code>${component.routeName}</code></li>
+        </ul>
+    </div> -->
+
+
+    <footer class="modern-footer">
+        <div class="footer-container">
+
+            <!-- Quick Links -->
+            <div>
+                <h3 class="footer-col-title">Quick Links</h3>
+                <ul class="footer-list">
+                    <li><a href="index.html" class="footer-link">DevUIKit</a></li>
+                    <li><a href="https://jsonexcel.online" class="footer-link">Json Formatter Tool</a></li>
+                    <li><a href="https://abk123456.github.io/Portfolio/" class="footer-link">Abkar</a></li>
+                    <li><a href="https://downloadpdf.online/index.html" class="footer-link">Quick Conversion Tool</a>
+                    </li>
+                    <li><a href="https://abk123456.github.io/DevUIKit/" class="footer-link">Multi Web Tool</a></li>
+                    <li><a href="https://iampic.runasp.net/home" class="footer-link">Download Free Media</a></li>
+                    <li><a href="http://socialviewtracker.runasp.net" class="footer-link">Find Your Channel</a></li>
+                </ul>
+            </div>
+
+            <!-- More Pages -->
+            <div>
+                <h3 class="footer-col-title">More Pages</h3>
+                <ul class="footer-list">
+                    <li><a href="about.html" class="footer-link">About</a></li>
+                    <li><a href="privacy-policy.html" class="footer-link">Privacy Policy</a></li>
+                    <li><a href="terms.html" class="footer-link">Terms</a></li>
+                    <li><a href="contact.html" class="footer-link">Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Explore & Portfolio Hover Dropdown -->
+            <div>
+                <h3 class="footer-col-title">Explore</h3>
+                <ul class="footer-list">
+                    <li class="footer-dropdown">
+                        <a href="#" class="footer-link footer-dropdown-trigger">
+                            <span>Portfolio</span>
+                            <span class="footer-caret" aria-hidden="true">▾</span>
+                        </a>
+                        <ul class="footer-dropdown-menu">
+                            <li><a href="#" class="footer-dropdown-link">system</a></li>
+                            <li><a href="#" class="footer-dropdown-link">conversion</a></li>
+                            <li><a href="#" class="footer-dropdown-link">Data</a></li>
+                            <li><a href="#" class="footer-dropdown-link">new</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- Copyright Line -->
+        <div class="footer-bottom">
+            <div class="footer-bottom-inner">
+                <p class="footer-copy">© <span class="FooterYear"></span> Build by AbK. All rights reserved.</p>
+                <p class="footer-tagline">Ui Development Kit, designed for modern web applications.</p>
+            </div>
+        </div>
+    </footer>
+
     <script>
         let componentsData = [];
 
-      async function copyComponentCode(buttonEl, component) {
-
+        async function copyComponentCode(buttonEl, component) {
             var HTML = "";
-                  try {
+            try {
                 const res = await fetch(component.htmlFile);
                 if (!res.ok) {
                     throw new Error(`HTTP ${res.status} loading ${component.htmlFile}`);
@@ -203,7 +383,7 @@
             }
 
             const snippet = HTML || component.code || component.htmlSnippet || `<!-- ${component.title} (${component.routeName}) -->\n<div class="${component.routeName}"></div>`;
-           
+
             navigator.clipboard.writeText(snippet).then(() => {
                 const originalHtml = buttonEl.innerHTML;
                 buttonEl.classList.add('copied');
@@ -233,9 +413,7 @@
                 return;
             }
 
-
             const devUiPageHref = `https://abk123456.github.io/EditorTool/QuickWebTool.html`;
-
 
             var HTMLContent = "";
 
@@ -254,7 +432,6 @@
     ${component.title} Preview
   </div>
 `;
-
 
             mainContentEl.innerHTML = `
                 <div class="component-detail-view">
@@ -279,7 +456,6 @@
                                     <i class="fa-solid fa-up-right-from-square"></i>
                                     <span>DevUI Component</span>
                                 </a>
-                                
                             </div>
                         </div>
                         <div class="ui-preview-stage">
@@ -289,15 +465,7 @@
                         </div>
                     </div>
 
-                    <div class="meta-card">
-                        <h3 style="margin-top: 0; color: #f1f5f9;">Component Source Files</h3>
-                        <ul style="line-height: 2; padding-left: 1.2rem; margin-bottom: 0;">
-                            <li>HTML File: <code>${component.htmlFile}</code></li>
-                            <li>CSS File: <code>${component.cssFile}</code></li>
-                            <li>JS File: <code>${component.jsFile}</code></li>
-                            <li>Route Name: <code>${component.routeName}</code></li>
-                        </ul>
-                    </div>
+                    
                 </div>
             `;
 
@@ -307,6 +475,10 @@
 
         // Main execution flow on page load
         document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.FooterYear').forEach(el => {
+                el.textContent = new Date().getFullYear();
+            });
+
             const urlParams = new URLSearchParams(window.location.search);
             const searchValue = (urlParams.get('p') || urlParams.get('search') || urlParams.get('name') || urlParams.get('route') || '').toLowerCase().trim();
 
