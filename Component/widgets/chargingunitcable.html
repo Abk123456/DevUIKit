@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Drag-to-Connect Charging Unit & Cable</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 15%, #1e293b 0%, #090d16 78%);
+      color: #f8fafc;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    .stage-wrapper {
+      width: 460px;
+      max-width: 100%;
+      perspective: 1100px;
+    }
+
+    .stage-3d {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      border-radius: 26px;
+      background: linear-gradient(165deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      transform: rotateX(8deg) rotateY(-3deg);
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease, border-color 0.3s ease;
+      overflow: hidden;
+    }
+
+    .stage-3d.plugged {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .top-hud {
+      position: relative;
+      z-index: 10;
+      padding: 18px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      transition: all 0.25s ease;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .stage-3d.plugged .badge {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+    }
+
+    .stage-3d.plugged .badge-dot {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    /* 3D Charging Unit */
+    .charger-3d {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateZ(24px);
+      width: 196px;
+      background: linear-gradient(155deg, #ffffff 0%, #e2e8f0 55%, #cbd5e1 100%);
+      color: #0f172a;
+      border-radius: 20px;
+      padding: 14px 16px 16px;
+      box-shadow:
+        0 18px 34px rgba(0, 0, 0, 0.5),
+        0 6px 0 #94a3b8,
+        inset 0 2px 2px rgba(255, 255, 255, 0.95);
+      transform-style: preserve-3d;
+      z-index: 4;
+    }
+
+    .charger-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+
+    .charger-led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .stage-3d.plugged .charger-led {
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e, 0 0 22px rgba(34, 197, 94, 0.75);
+    }
+
+    .screen {
+      background: #0b1120;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.75);
+      margin-bottom: 14px;
+    }
+
+    .pct {
+      font-size: 21px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bat-shell {
+      width: 60px;
+      height: 22px;
+      border: 2px solid #94a3b8;
+      border-radius: 5px;
+      padding: 2px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .bat-shell::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      width: 3px;
+      height: 10px;
+      background: #94a3b8;
+      border-radius: 0 2px 2px 0;
+    }
+
+    .bat-fill {
+      height: 100%;
+      width: 30%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #f59e0b, #22c55e);
+      transition: width 0.25s ease;
+    }
+
+    /* Charging Point Socket (Pin slides INTO this) */
+    .charging-point {
+      position: relative;
+      margin: 0 auto;
+      width: 84px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #cbd5e1, #64748b);
+      box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .socket-cavity {
+      width: 46px;
+      height: 16px;
+      border-radius: 5px;
+      background: #060913;
+      border: 1.5px solid #334155;
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.95);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .charging-point.near .socket-cavity {
+      border-color: #38bdf8;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(56, 189, 248, 0.55);
+    }
+
+    .stage-3d.plugged .socket-cavity {
+      border-color: #22c55e;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(34, 197, 94, 0.6);
+    }
+
+    /* Front lip sits slightly in front of the inserted metal pin */
+    .socket-front-lip {
+      position: absolute;
+      inset: 0;
+      border-radius: 5px;
+      border-bottom: 3px solid rgba(148, 163, 184, 0.35);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* SVG Wire Layer */
+    .wire-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .wire-shadow {
+      fill: none;
+      stroke: rgba(0, 0, 0, 0.5);
+      stroke-width: 12;
+      stroke-linecap: round;
+    }
+
+    .wire-body {
+      fill: none;
+      stroke: url(#wireGrad);
+      stroke-width: 8.5;
+      stroke-linecap: round;
+    }
+
+    .wire-pulse {
+      fill: none;
+      stroke: #22c55e;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-dasharray: 12 24;
+      opacity: 0;
+      filter: drop-shadow(0 0 6px #22c55e);
+      transition: opacity 0.25s ease;
+    }
+
+    .stage-3d.plugged .wire-pulse {
+      opacity: 1;
+      animation: pulseFlow 0.75s linear infinite;
+    }
+
+    @keyframes pulseFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+
+    /* Draggable 3D Cable Connector + Metal Pin */
+    .plug-handle {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 66px;
+      height: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      touch-action: none;
+      z-index: 5;
+      transform: translate3d(197px, 375px, 28px);
+      filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5));
+    }
+
+    .plug-handle:active {
+      cursor: grabbing;
+    }
+
+    /* Metal Pin at the tip of the plug */
+    .plug-pin {
+      width: 34px;
+      height: 22px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(90deg, #64748b 0%, #f8fafc 28%, #94a3b8 55%, #f1f5f9 80%, #475569 100%);
+      border: 1px solid #e2e8f0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .plug-pin::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 3px;
+      background: #1e293b;
+      border-radius: 2px;
+    }
+
+    /* Connector Body */
+    .plug-body {
+      width: 54px;
+      height: 32px;
+      border-radius: 6px 6px 12px 12px;
+      background: linear-gradient(155deg, #ffffff 0%, #cbd5e1 62%, #64748b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 5px 0 #475569, inset 0 1px 2px rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+    }
+
+    .plug-notch {
+      width: 24px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.25);
+    }
+
+    .plug-tail {
+      width: 16px;
+      height: 14px;
+      border-radius: 0 0 5px 5px;
+      background: linear-gradient(90deg, #cbd5e1, #f8fafc, #94a3b8);
+      z-index: 3;
+    }
+
+    .bottom-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .btn.primary {
+      background: #22c55e;
+      color: #052e16;
+      border-color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrapper" id="stageWrapper">
+    <div class="stage-3d" id="stage">
+      <div class="top-hud">
+        <span class="hint-text" id="hintText">Drag the cable pin into the charging point</span>
+        <span class="badge">
+          <span class="badge-dot"></span>
+          <span id="statusLabel">Disconnected</span>
+        </span>
+      </div>
+
+      <div class="charger-3d" id="chargerUnit">
+        <div class="charger-top">
+          <span>3D CHARGER</span>
+          <span class="charger-led"></span>
+        </div>
+        <div class="screen">
+          <span class="pct" id="pctText">30%</span>
+          <div class="bat-shell">
+            <div class="bat-fill" id="batFill"></div>
+          </div>
+        </div>
+        <div class="charging-point" id="chargingPoint">
+          <div class="socket-cavity">
+            <div class="socket-front-lip"></div>
+          </div>
+        </div>
+      </div>
+
+      <svg class="wire-layer" viewBox="0 0 460 540" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="wireGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#94a3b8" />
+            <stop offset="50%" stop-color="#f8fafc" />
+            <stop offset="100%" stop-color="#94a3b8" />
+          </linearGradient>
+        </defs>
+        <path id="wireShadow" class="wire-shadow" d="" />
+        <path id="wireBody" class="wire-body" d="" />
+        <path id="wirePulse" class="wire-pulse" d="" />
+      </svg>
+
+      <!-- Draggable Cable Pin + Connector -->
+      <div class="plug-handle" id="plugHandle">
+        <div class="plug-pin"></div>
+        <div class="plug-body">
+          <div class="plug-notch"></div>
+        </div>
+        <div class="plug-tail"></div>
+      </div>
+
+      <div class="bottom-bar">
+        <button class="btn" id="unplugBtn" type="button">Unplug Cable</button>
+        <button class="btn primary" id="autoPlugBtn" type="button">Auto Insert Pin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stageWrapper = document.getElementById("stageWrapper");
+    const stage = document.getElementById("stage");
+    const plugHandle = document.getElementById("plugHandle");
+    const chargingPoint = document.getElementById("chargingPoint");
+    const statusLabel = document.getElementById("statusLabel");
+    const hintText = document.getElementById("hintText");
+    const pctText = document.getElementById("pctText");
+    const batFill = document.getElementById("batFill");
+    const unplugBtn = document.getElementById("unplugBtn");
+    const autoPlugBtn = document.getElementById("autoPlugBtn");
+
+    const wireShadow = document.getElementById("wireShadow");
+    const wireBody = document.getElementById("wireBody");
+    const wirePulse = document.getElementById("wirePulse");
+
+    // Coordinates inside the 460x540 stage
+    const PLUG_WIDTH = 66;
+    const PLUG_HEIGHT = 82;
+    const REST_POS = { x: 197, y: 376 };
+
+    // Exact socket position where the metal pin seats INSIDE the charging point
+    function getSocketTarget() {
+      const stageRect = stage.getBoundingClientRect();
+      const pointRect = chargingPoint.getBoundingClientRect();
+      const scaleX = 460 / stageRect.width;
+      const scaleY = 540 / stageRect.height;
+
+      const socketCenterX = (pointRect.left - stageRect.left + pointRect.width / 2) * scaleX;
+      // Offset Y slightly upward so the top 22px metal pin enters the cavity
+      const socketTopY = (pointRect.top - stageRect.top + 6) * scaleY;
+
+      return {
+        x: socketCenterX - PLUG_WIDTH / 2,
+        y: socketTopY
+      };
+    }
+
+    let pos = { ...REST_POS };
+    let isDragging = false;
+    let dragOffset = { x: 0, y: 0 };
+    let isPlugged = false;
+    let chargeLevel = 30;
+    let chargeInterval = null;
+
+    function updateWire(x, y) {
+      // Pin tip is at (x + PLUG_WIDTH/2, y); cable tail is near (x + PLUG_WIDTH/2, y + 66)
+      const startX = x + PLUG_WIDTH / 2;
+      const startY = y + 66;
+      const anchorX = 230;
+      const anchorY = 505;
+
+      const cp1x = startX;
+      const cp1y = startY + 55;
+      const cp2x = anchorX;
+      const cp2y = anchorY - 45;
+
+      const d = `M ${startX} ${startY} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${anchorX} ${anchorY}`;
+      wireShadow.setAttribute("d", d);
+      wireBody.setAttribute("d", d);
+      wirePulse.setAttribute("d", d);
+    }
+
+    function renderPlug() {
+      plugHandle.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 28px)`;
+      updateWire(pos.x, pos.y);
+    }
+
+    function setBatteryUI() {
+      pctText.textContent = `${chargeLevel}%`;
+      batFill.style.width = `${chargeLevel}%`;
+    }
+
+    function startCharging() {
+      stopCharging();
+      chargeInterval = setInterval(() => {
+        if (chargeLevel < 100) {
+          chargeLevel += 1;
+          setBatteryUI();
+        } else {
+          statusLabel.textContent = "100% Full";
+        }
+      }, 320);
+    }
+
+    function stopCharging() {
+      clearInterval(chargeInterval);
+      chargeInterval = null;
+    }
+
+    function animateTo(targetX, targetY, onComplete) {
+      const startX = pos.x;
+      const startY = pos.y;
+      const duration = 320;
+      const t0 = performance.now();
+
+      function step(now) {
+        const p = Math.min((now - t0) / duration, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        pos.x = startX + (targetX - startX) * ease;
+        pos.y = startY + (targetY - startY) * ease;
+        renderPlug();
+
+        if (p < 1) {
+          requestAnimationFrame(step);
+        } else if (onComplete) {
+          onComplete();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function engagePlug() {
+      const target = getSocketTarget();
+      isPlugged = true;
+      stage.classList.add("plugged");
+      chargingPoint.classList.remove("near");
+      statusLabel.textContent = "Charging";
+      hintText.textContent = "Pin seated in charging point · Current flowing";
+      animateTo(target.x, target.y, startCharging);
+    }
+
+    function releasePlug() {
+      stopCharging();
+      isPlugged = false;
+      stage.classList.remove("plugged");
+      chargingPoint.classList.remove("near");
+      statusLabel.textContent = "Disconnected";
+      hintText.textContent = "Drag the cable pin into the charging point";
+      animateTo(REST_POS.x, REST_POS.y);
+    }
+
+    function clientToStage(clientX, clientY) {
+      const rect = stage.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * 460,
+        y: ((clientY - rect.top) / rect.height) * 540
+      };
+    }
+
+    plugHandle.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      stopCharging();
+      isPlugged = false;
+      stage.classList.remove("plugged");
+      statusLabel.textContent = "Dragging Pin";
+
+      const pt = clientToStage(e.clientX, e.clientY);
+      dragOffset.x = pt.x - pos.x;
+      dragOffset.y = pt.y - pos.y;
+      isDragging = true;
+      plugHandle.setPointerCapture(e.pointerId);
+    });
+
+    plugHandle.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const pt = clientToStage(e.clientX, e.clientY);
+
+      const nextX = Math.max(16, Math.min(460 - PLUG_WIDTH - 16, pt.x - dragOffset.x));
+      const nextY = Math.max(130, Math.min(540 - PLUG_HEIGHT - 56, pt.y - dragOffset.y));
+
+      const target = getSocketTarget();
+      const dist = Math.hypot(nextX - target.x, nextY - target.y);
+
+      // Gentle magnetic snap when pin tip is close to the charging point
+      if (dist < 42) {
+        pos.x = nextX + (target.x - nextX) * 0.45;
+        pos.y = nextY + (target.y - nextY) * 0.45;
+        chargingPoint.classList.add("near");
+      } else {
+        pos.x = nextX;
+        pos.y = nextY;
+        chargingPoint.classList.remove("near");
+      }
+
+      renderPlug();
+    });
+
+    function finishDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      const target = getSocketTarget();
+      const dist = Math.hypot(pos.x - target.x, pos.y - target.y);
+
+      if (dist < 48) {
+        engagePlug();
+      } else {
+        chargingPoint.classList.remove("near");
+        statusLabel.textContent = "Disconnected";
+      }
+    }
+
+    plugHandle.addEventListener("pointerup", finishDrag);
+    plugHandle.addEventListener("pointercancel", finishDrag);
+
+    // Subtle 3D tilt following cursor across the stage
+    stageWrapper.addEventListener("mousemove", (e) => {
+      if (isDragging) return;
+      const rect = stageWrapper.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      stage.style.transform = `rotateX(${8 - ny * 10}deg) rotateY(${-3 + nx * 12}deg)`;
+    });
+
+    stageWrapper.addEventListener("mouseleave", () => {
+      stage.style.transform = "rotateX(8deg) rotateY(-3deg)";
+    });
+
+    unplugBtn.addEventListener("click", releasePlug);
+    autoPlugBtn.addEventListener("click", engagePlug);
+
+    setBatteryUI();
+    renderPlug();
+  </script>
+</body>
+</html>

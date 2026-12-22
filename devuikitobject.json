@@ -525,5 +525,39 @@
         "jsFile": "./Component/forms/script.js",
         "createdDate": "2026-11-15",
         "featured": true
+    },
+     {
+        "id": 29,
+        "categoryId": 20,
+        "category": "widget",
+        "elementName": "charging unit with cable",
+        "routeName": "charging-unit",
+        "title": "widget charging unit with cable ui component",
+        "shortDescription": "widget charging unit with cable ui component",
+        "description": "widget charging unit with cable ui component",
+        "tags": ["widgets", "charging", "cable"],
+        "previewImage": "",
+        "htmlFile": "./Component/widgets/chargingunitcable.html",
+        "cssFile": "./Component/widgets/style.css",
+        "jsFile": "./Component/widgets/script.js",
+        "createdDate": "2026-11-15",
+        "featured": true
+    },
+     {
+        "id": 27,
+        "categoryId": 20,
+        "category": "widget",
+        "elementName": "switch board control ui component",
+        "routeName": "switch-board",
+        "title": "widget switch board control ui component",
+        "shortDescription": "widget switch board control ui component",
+        "description": "widget switch board control ui component",
+        "tags": ["widgets", "button", "switch","cable"],
+        "previewImage": "",
+        "htmlFile": "./Component/widgets/switchboardcontrol.html",
+        "cssFile": "./Component/widgets/style.css",
+        "jsFile": "./Component/widgets/script.js",
+        "createdDate": "2026-11-15",
+        "featured": true
     }
 ]

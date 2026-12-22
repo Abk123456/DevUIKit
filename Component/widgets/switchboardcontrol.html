@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Viewport configuration for responsive layout across mobile, tablet, and desktop -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modular Switchboard — Tactile Controls &amp; Live Room Feedback</title>
+
+  <!-- Load Tailwind CSS for layout and responsive spacing -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Load Inter font family for crisp modern UI and switch labels -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Base typography and smooth rendering */
+    :root {
+      --wall-bg: #f3efe8;
+      --wall-shadow: #e5dfd5;
+      --board-face: #faf8f5;
+      --board-bevel: #ffffff;
+      --board-border: #ded8ce;
+      --ink-primary: #1e242b;
+      --ink-secondary: #5c6570;
+      --ink-muted: #8c95a0;
+      --accent-amber: #d97706;
+      --accent-amber-soft: rgba(217, 119, 6, 0.14);
+      --accent-emerald: #059669;
+      --accent-emerald-soft: rgba(5, 150, 105, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--wall-bg);
+      background-image:
+        radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.72) 0%, rgba(243, 239, 232, 0.2) 60%, rgba(219, 212, 200, 0.45) 100%);
+      color: var(--ink-primary);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* Subtle architectural wall seam / skirting accent */
+    .wall-surface {
+      position: relative;
+    }
+
+    /* Rectangular modular switchboard faceplate */
+    .switchboard-panel {
+      background: linear-gradient(165deg, #fdfcfa 0%, #f7f4ee 55%, #f1ede4 100%);
+      border: 1px solid #dcd5c9;
+      border-radius: 26px;
+      box-shadow:
+        0 24px 50px -18px rgba(30, 36, 43, 0.16),
+        0 8px 18px -8px rgba(30, 36, 43, 0.08),
+        inset 0 2px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 4px rgba(166, 156, 140, 0.18);
+      position: relative;
+    }
+
+    /* Subtle recessed screw heads on corners of the faceplate */
+    .screw-head {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #ffffff 0%, #dcd6cc 55%, #b6aea2 100%);
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.9),
+        inset 0 -1px 2px rgba(90, 84, 76, 0.35),
+        0 1px 2px rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .screw-slot {
+      width: 9px;
+      height: 1.5px;
+      background: rgba(95, 89, 80, 0.55);
+      border-radius: 2px;
+      transform: rotate(-28deg);
+    }
+
+    /* Modular gang cutout frame */
+    .module-bay {
+      background: linear-gradient(180deg, #ece7de 0%, #f5f2ec 100%);
+      border: 1px solid #dfd8cc;
+      border-radius: 18px;
+      box-shadow:
+        inset 0 2px 5px rgba(70, 64, 55, 0.11),
+        0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    /* Tactile rocker switch housing & paddle */
+    .rocker-well {
+      width: 68px;
+      height: 104px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #dcd5c9 0%, #eae5dc 100%);
+      padding: 5px;
+      box-shadow:
+        inset 0 2px 5px rgba(30, 36, 43, 0.2),
+        0 1px 0 rgba(255, 255, 255, 0.9);
+      position: relative;
+    }
+
+    .rocker-paddle {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ffffff 0%, #f6f3ed 50%, #e9e4da 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      transition:
+        transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+        background 150ms ease;
+      transform-style: preserve-3d;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 6px;
+    }
+
+    /* OFF state: top edge slightly raised, bottom edge pressed in */
+    .rocker-paddle[aria-pressed="false"] {
+      transform: perspective(360px) rotateX(-8deg) translateY(0px);
+      box-shadow:
+        0 5px 8px -2px rgba(30, 36, 43, 0.16),
+        0 2px 3px rgba(30, 36, 43, 0.1),
+        inset 0 2px 2px rgba(255, 255, 255, 1),
+        inset 0 -3px 4px rgba(155, 147, 134, 0.28);
+    }
+
+    /* ON state: bottom edge tilted forward/down, top edge recessed */
+    .rocker-paddle[aria-pressed="true"] {
+      transform: perspective(360px) rotateX(8deg) translateY(1px);
+      background: linear-gradient(180deg, #f2efe9 0%, #fbf9f5 52%, #ffffff 100%);
+      box-shadow:
+        0 2px 4px -1px rgba(30, 36, 43, 0.14),
+        0 6px 10px -2px rgba(30, 36, 43, 0.12),
+        inset 0 3px 4px rgba(155, 147, 134, 0.25),
+        inset 0 -2px 2px rgba(255, 255, 255, 0.95);
+    }
+
+    .rocker-paddle:active {
+      transform: perspective(360px) rotateX(0deg) scale(0.97);
+    }
+
+    .rocker-paddle:focus-visible {
+      outline: 2px solid #0284c7;
+      outline-offset: 3px;
+    }
+
+    /* Subtle center hinge groove on rocker paddle */
+    .rocker-hinge-line {
+      width: 72%;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, rgba(130, 123, 112, 0.35), transparent);
+      border-radius: 999px;
+    }
+
+    /* Warm LED indicator dot */
+    .led-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .led-dot.is-on {
+      background-color: #f59e0b;
+      box-shadow:
+        0 0 8px 2px rgba(245, 158, 11, 0.65),
+        inset 0 -1px 1px rgba(180, 83, 9, 0.4);
+      transform: scale(1.12);
+    }
+
+    /* Rotary regulator outer bezel and knob */
+    .regulator-bezel {
+      width: 156px;
+      height: 156px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #ece7de 0%, #f9f7f2 60%, #e5dfd4 100%);
+      box-shadow:
+        inset 0 3px 8px rgba(30, 36, 43, 0.16),
+        0 1px 0 rgba(255, 255, 255, 0.9);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .regulator-knob {
+      width: 98px;
+      height: 98px;
+      border-radius: 9999px;
+      background:
+        radial-gradient(circle at 32% 28%, #ffffff 0%, #f4f1ea 55%, #e2ddd2 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        0 10px 18px -6px rgba(30, 36, 43, 0.24),
+        0 3px 6px rgba(30, 36, 43, 0.12),
+        inset 0 2px 3px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 5px rgba(140, 132, 119, 0.25);
+      position: relative;
+      cursor: grab;
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+      will-change: transform;
+    }
+
+    .regulator-knob.dragging {
+      cursor: grabbing;
+      transition: box-shadow 120ms ease;
+      box-shadow:
+        0 14px 24px -6px rgba(30, 36, 43, 0.3),
+        0 4px 8px rgba(30, 36, 43, 0.15),
+        inset 0 2px 3px rgba(255, 255, 255, 0.95);
+    }
+
+    .regulator-knob:focus-visible {
+      outline: 2px solid #0284c7;
+      outline-offset: 4px;
+    }
+
+    /* Pointer notch on the rotary knob */
+    .regulator-pointer {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 5px;
+      height: 18px;
+      border-radius: 999px;
+      background: #1e242b;
+      box-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+
+    .regulator-pointer.active-glow {
+      background: #d97706;
+      box-shadow: 0 0 8px rgba(217, 119, 6, 0.55);
+    }
+
+    /* Charging port sockets */
+    .usb-port-btn {
+      transition: transform 140ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+      cursor: pointer;
+    }
+
+    .usb-port-btn:active {
+      transform: scale(0.97);
+    }
+
+    .usb-port-btn:focus-visible {
+      outline: 2px solid #0284c7;
+      outline-offset: 2px;
+    }
+
+    .usb-a-cavity {
+      width: 56px;
+      height: 24px;
+      border-radius: 5px;
+      background: #1c2229;
+      border: 2px solid #b8b1a6;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 3px;
+    }
+
+    .usb-a-tongue {
+      width: 38px;
+      height: 6px;
+      border-radius: 2px;
+      background: #2563eb;
+      transition: background-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    .usb-a-tongue.powered {
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+    }
+
+    .usb-c-cavity {
+      width: 46px;
+      height: 18px;
+      border-radius: 999px;
+      background: #1c2229;
+      border: 2px solid #b8b1a6;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .usb-c-pin {
+      width: 22px;
+      height: 4px;
+      border-radius: 999px;
+      background: #64748b;
+      transition: background-color 200ms ease, box-shadow 200ms ease;
+    }
+
+    .usb-c-pin.powered {
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+    }
+
+    /* Animated charging pulse & energy stream */
+    @keyframes chargePulse {
+      0%, 100% {
+        opacity: 0.55;
+        transform: scale(0.96);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.04);
+      }
+    }
+
+    @keyframes currentFlow {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(260%);
+      }
+    }
+
+    .charge-pulse-dot {
+      animation: chargePulse 1.5s ease-in-out infinite;
+    }
+
+    .current-flow-bar {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .current-flow-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.55), transparent);
+      animation: currentFlow 1.4s linear infinite;
+    }
+
+    /* Ceiling fan blade rotation driven smoothly via JS angle */
+    .fan-blades-group {
+      transform-origin: 60px 60px;
+      will-change: transform;
+    }
+
+    /* Ambient room light glow overlay */
+    .room-lamp-glow {
+      transition: opacity 320ms ease, transform 320ms ease;
+    }
+  </style>
+</head>
+<body class="wall-surface min-h-screen flex flex-col justify-between py-6 px-4 sm:px-6 lg:px-8">
+
+  <!-- Top Minimalist Header & Audio Toggle -->
+  <header class="w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div>
+      <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500">Modular Wall Control</p>
+      <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-stone-800">Room Switchboard &amp; Regulator</h1>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        id="resetBoardBtn"
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/80 hover:bg-white text-stone-700 border border-stone-300/80 shadow-xs transition cursor-pointer"
+        title="Reset all switches, fan speed, and charging ports"
+      >
+        Reset All
+      </button>
+
+      <button
+        id="soundToggleBtn"
+        type="button"
+        aria-pressed="true"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-white/90 hover:bg-white text-stone-800 border border-stone-300/80 shadow-xs transition cursor-pointer"
+        title="Toggle synthesized mechanical click sound"
+      >
+        <!-- Speaker On Icon -->
+        <svg id="soundOnIcon" class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <!-- Speaker Muted Icon -->
+        <svg id="soundOffIcon" class="w-4 h-4 text-stone-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="soundLabel">Click Sound: On</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Grid: Hero Rectangular Switchboard + Compact Live Room Preview & Status -->
+  <main class="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start my-auto">
+
+    <!-- Left/Center Hero Column: Rectangular Modular Switchboard -->
+    <section aria-label="Modular Switchboard" class="lg:col-span-8 w-full">
+      <div class="switchboard-panel p-5 sm:p-7 md:p-8">
+
+        <!-- Corner Mounting Screws -->
+        <div class="flex items-center justify-between mb-5">
+          <div class="screw-head" aria-hidden="true"><div class="screw-slot"></div></div>
+          <div class="flex items-center gap-2 text-[11px] font-medium tracking-widest uppercase text-stone-400">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500/80"></span>
+            <span>230V ~ 50Hz Modular Gang</span>
+          </div>
+          <div class="screw-head" aria-hidden="true"><div class="screw-slot"></div></div>
+        </div>
+
+        <!-- Upper Section: 4 Tactile Rocker Switches -->
+        <div class="module-bay p-4 sm:p-5 mb-5">
+          <div class="flex items-center justify-between mb-3.5 px-1">
+            <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Rocker Switches</span>
+            <span class="text-[11px] text-stone-400 hidden sm:inline">Click or tap to toggle</span>
+          </div>
+
+          <div id="rockerSwitchesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 justify-items-center">
+            <!-- Rocker switches are rendered cleanly by JavaScript for easy state & keyboard accessibility -->
+          </div>
+        </div>
+
+        <!-- Lower Section: Rotary Fan Regulator (Left) + USB Charging Unit (Right) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+
+          <!-- Rotary Fan Speed Regulator Module (Steps 0 - 5) -->
+          <div class="md:col-span-6 module-bay p-4 sm:p-5 flex flex-col items-center justify-between">
+            <div class="w-full flex items-center justify-between mb-2">
+              <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">Fan Regulator</span>
+              <span id="regulatorStepBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-200/80 text-stone-700 transition">
+                Speed 0 · Off
+              </span>
+            </div>
+
+            <!-- Rotary Dial & Radial Tick Marks Container -->
+            <div class="relative my-2 flex items-center justify-center">
+              <div id="regulatorBezel" class="regulator-bezel">
+                <!-- SVG Radial Ticks & Step Labels (0 to 5) -->
+                <svg id="regulatorTicksSvg" viewBox="0 0 156 156" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></svg>
+
+                <!-- Rotatable Tactile Knob -->
+                <div
+                  id="regulatorKnob"
+                  class="regulator-knob"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Fan Speed Regulator"
+                  aria-valuemin="0"
+                  aria-valuemax="5"
+                  aria-valuenow="0"
+                  aria-valuetext="Speed 0 (Off)"
+                >
+                  <div id="regulatorPointer" class="regulator-pointer"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step Selector Buttons & Hint -->
+            <div class="w-full mt-2">
+              <div class="grid grid-cols-6 gap-1.5" role="group" aria-label="Fan speed steps 0 to 5">
+                <button type="button" data-step="0" class="step-pill py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white shadow-xs transition cursor-pointer">0</button>
+                <button type="button" data-step="1" class="step-pill py-1.5 rounded-lg text-xs font-semibold bg-white/85 hover:bg-white text-stone-700 border border-stone-300/70 transition cursor-pointer">1</button>
+                <button type="button" data-step="2" class="step-pill py-1.5 rounded-lg text-xs font-semibold bg-white/85 hover:bg-white text-stone-700 border border-stone-300/70 transition cursor-pointer">2</button>
+                <button type="button" data-step="3" class="step-pill py-1.5 rounded-lg text-xs font-semibold bg-white/85 hover:bg-white text-stone-700 border border-stone-300/70 transition cursor-pointer">3</button>
+                <button type="button" data-step="4" class="step-pill py-1.5 rounded-lg text-xs font-semibold bg-white/85 hover:bg-white text-stone-700 border border-stone-300/70 transition cursor-pointer">4</button>
+                <button type="button" data-step="5" class="step-pill py-1.5 rounded-lg text-xs font-semibold bg-white/85 hover:bg-white text-stone-700 border border-stone-300/70 transition cursor-pointer">5</button>
+              </div>
+              <p class="text-[11px] text-stone-400 text-center mt-2">Drag dial, scroll wheel, use ←/→ keys, or tap steps</p>
+            </div>
+          </div>
+
+          <!-- Dedicated USB Charging Module (USB-A + USB-C + Interactive Cable Connection) -->
+          <div class="md:col-span-6 module-bay p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">USB Charging Unit</span>
+                <span id="chargerPowerPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200/80 text-stone-600 transition">
+                  <span id="chargerStatusDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+                  <span id="chargerStatusLabel">Standby</span>
+                </span>
+              </div>
+
+              <!-- Dual Port Hardware Faceplate -->
+              <div class="bg-[#f7f4ee] border border-stone-300/80 rounded-2xl p-3.5 shadow-inner">
+                <div class="grid grid-cols-2 gap-3">
+
+                  <!-- USB-A Port -->
+                  <button
+                    id="usbAPortBtn"
+                    type="button"
+                    aria-pressed="false"
+                    class="usb-port-btn flex flex-col items-center justify-between p-3 rounded-xl bg-white/80 hover:bg-white border border-stone-200/90 shadow-2xs"
+                  >
+                    <span class="text-[11px] font-semibold tracking-wider text-stone-600 mb-2">USB-A · 18W</span>
+                    <div class="usb-a-cavity">
+                      <div id="usbATongue" class="usb-a-tongue"></div>
+                    </div>
+                    <span id="usbAConnectHint" class="mt-2 text-[10px] font-medium text-stone-400">Tap to plug device</span>
+                  </button>
+
+                  <!-- USB-C Port -->
+                  <button
+                    id="usbCPortBtn"
+                    type="button"
+                    aria-pressed="false"
+                    class="usb-port-btn flex flex-col items-center justify-between p-3 rounded-xl bg-white/80 hover:bg-white border border-stone-200/90 shadow-2xs"
+                  >
+                    <span class="text-[11px] font-semibold tracking-wider text-stone-600 mb-2">USB-C · 45W PD</span>
+                    <div class="usb-c-cavity">
+                      <div id="usbCPin" class="usb-c-pin"></div>
+                    </div>
+                    <span id="usbCConnectHint" class="mt-2 text-[10px] font-medium text-stone-400">Tap to plug device</span>
+                  </button>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Charging Animation & Readout -->
+            <div class="mt-3.5 bg-white/75 border border-stone-200/80 rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span id="chargingDetailText" class="font-medium text-stone-600">No device connected</span>
+                <span id="chargingWattageText" class="font-semibold text-stone-500 tabular-nums">0.0 W</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-stone-200/90 overflow-hidden">
+                <div id="chargingProgressBar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-300"></div>
+              </div>
+              <p class="text-[10px] text-stone-400 mt-1.5">
+                Controlled by <strong class="font-medium text-stone-500">Charger Bus</strong> rocker switch · Click ports to attach/detach devices
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Bottom Mounting Screws -->
+        <div class="flex items-center justify-between mt-5">
+          <div class="screw-head" aria-hidden="true"><div class="screw-slot"></div></div>
+          <span class="text-[10px] font-medium tracking-[0.2em] uppercase text-stone-400">Series IV · Architectural</span>
+          <div class="screw-head" aria-hidden="true"><div class="screw-slot"></div></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Right Column: Unobtrusive Live Room Preview & Status Strip -->
+    <aside aria-label="Live Room Feedback and Status" class="lg:col-span-4 w-full flex flex-col gap-5">
+
+      <!-- Animated Ceiling Fan & Room Lighting Preview -->
+      <div class="bg-white/75 backdrop-blur-xs border border-stone-300/75 rounded-3xl p-5 shadow-sm relative overflow-hidden">
+        <!-- Ambient Lamp Glow Effect -->
+        <div
+          id="roomLampGlow"
+          class="room-lamp-glow pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-amber-300/45 blur-2xl opacity-0"
+          aria-hidden="true"
+        ></div>
+
+        <div class="flex items-center justify-between mb-3 relative z-10">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-400">Live Feedback</p>
+            <h2 class="text-sm font-semibold text-stone-800">Room &amp; Airflow Preview</h2>
+          </div>
+          <span id="ambientModeBadge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-100 text-stone-600">
+            Calm Room
+          </span>
+        </div>
+
+        <!-- SVG Ceiling Fan & Light Indicators -->
+        <div class="flex items-center justify-around py-2 relative z-10">
+          <!-- Ceiling Fan SVG -->
+          <div class="flex flex-col items-center">
+            <svg viewBox="0 0 120 120" class="w-28 h-28" role="img" aria-label="Animated ceiling fan preview">
+              <!-- Mount rod -->
+              <rect x="57" y="4" width="6" height="16" rx="2" fill="#9ca3af" />
+              <!-- Blades group rotated smoothly via JS -->
+              <g id="fanBladesGroup" class="fan-blades-group">
+                <path d="M60 52 C52 24, 42 14, 52 10 C62 6, 68 20, 65 52 Z" fill="#64748b" />
+                <path d="M68 60 C96 52, 106 42, 110 52 C114 62, 100 68, 68 65 Z" fill="#475569" />
+                <path d="M60 68 C68 96, 78 106, 68 110 C58 114, 52 100, 55 68 Z" fill="#64748b" />
+                <path d="M52 60 C24 68, 14 78, 10 68 C6 58, 20 52, 52 55 Z" fill="#475569" />
+              </g>
+              <!-- Center motor cap -->
+              <circle cx="60" cy="60" r="13" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+              <circle cx="60" cy="60" r="4" fill="#475569" />
+            </svg>
+            <span id="fanRpmLabel" class="text-[11px] font-medium text-stone-500 mt-1 tabular-nums">0 RPM · Idle</span>
+          </div>
+
+          <!-- Divider -->
+          <div class="h-20 w-px bg-stone-200/80"></div>
+
+          <!-- Light & Appliance Status Stack -->
+          <div class="flex flex-col gap-2.5 text-xs">
+            <div class="flex items-center gap-2">
+              <span id="previewMainLightDot" class="w-2.5 h-2.5 rounded-full bg-stone-300 transition"></span>
+              <span class="text-stone-700 font-medium">Main Light</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="previewAccentLightDot" class="w-2.5 h-2.5 rounded-full bg-stone-300 transition"></span>
+              <span class="text-stone-700 font-medium">Accent Lamp</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="previewExhaustDot" class="w-2.5 h-2.5 rounded-full bg-stone-300 transition"></span>
+              <span class="text-stone-700 font-medium">Exhaust / AC</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="previewChargerDot" class="w-2.5 h-2.5 rounded-full bg-stone-300 transition"></span>
+              <span class="text-stone-700 font-medium">Charger Bus</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Live Status Strip -->
+      <div class="bg-white/75 backdrop-blur-xs border border-stone-300/75 rounded-3xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-semibold uppercase tracking-[0.14em] text-stone-500">Live Status Strip</h2>
+          <span id="activeCountBadge" class="text-xs font-semibold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-full">
+            0 Active
+          </span>
+        </div>
+
+        <dl class="space-y-2.5 text-xs">
+          <div class="flex items-center justify-between py-1.5 border-b border-stone-200/70">
+            <dt class="text-stone-500">Fan Regulator</dt>
+            <dd id="statusFanValue" class="font-semibold text-stone-800 tabular-nums">Step 0 / 5 (Off)</dd>
+          </div>
+          <div class="flex items-center justify-between py-1.5 border-b border-stone-200/70">
+            <dt class="text-stone-500">Active Loads</dt>
+            <dd id="statusLoadsValue" class="font-medium text-stone-700 text-right max-w-[180px] truncate">None</dd>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <dt class="text-stone-500">USB Charging</dt>
+            <dd id="statusChargeValue" class="font-semibold text-stone-600 tabular-nums">Inactive (0.0W)</dd>
+          </div>
+        </dl>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Subtle Footer Note -->
+  <footer class="w-full max-w-5xl mx-auto mt-8 text-center text-[11px] text-stone-400">
+    Tactile modular switchboard simulation · All controls interactive with synthesized Web Audio feedback
+  </footer>
+
+  <script>
+    /**
+     * Modular Switchboard Application State & Controller
+     * Handles:
+     * 1. Tactile rocker switches with hinge tilt, LED dots, and live room effects
+     * 2. Rotary fan speed regulator (steps 0-5) with pointer drag, wheel, keyboard, and step buttons
+     * 3. Dual-port USB charging module (USB-A + USB-C) gated by the Charger Bus switch
+     * 4. Smooth requestAnimationFrame ceiling fan rotation & live status strip synchronization
+     * 5. Synthesized mechanical click sound via Web Audio API with mute toggle
+     */
+    (function () {
+      'use strict';
+
+      // Configuration for the 4 rocker switches
+      const SWITCH_CONFIGS = [
+        {
+          id: 'mainLight',
+          label: 'Main Light',
+          shortTag: 'L1',
+          hasLed: true,
+          defaultOn: false
+        },
+        {
+          id: 'accentLamp',
+          label: 'Accent Lamp',
+          shortTag: 'L2',
+          hasLed: true,
+          defaultOn: false
+        },
+        {
+          id: 'exhaustAc',
+          label: 'Exhaust / AC',
+          shortTag: 'AUX',
+          hasLed: true,
+          defaultOn: false
+        },
+        {
+          id: 'chargerPower',
+          label: 'Charger Bus',
+          shortTag: 'USB',
+          hasLed: true,
+          defaultOn: true
+        }
+      ];
+
+      // Regulator step definitions (0 to 5)
+      // Angle maps -135deg (Step 0) to +135deg (Step 5) in 54deg increments
+      const MAX_STEP = 5;
+      const MIN_ANGLE = -135;
+      const STEP_ANGLE = 54;
+      const STEP_LABELS = [
+        'Off',
+        'Breeze',
+        'Low',
+        'Medium',
+        'High',
+        'Turbo'
+      ];
+      const STEP_RPM = [0, 110, 185, 260, 340, 430];
+
+      // Centralized state object
+      const state = {
+        switches: {
+          mainLight: false,
+          accentLamp: false,
+          exhaustAc: false,
+          chargerPower: true
+        },
+        fanStep: 0,
+        usbAPlugged: false,
+        usbCPlugged: false,
+        soundEnabled: true,
+        isDraggingDial: false,
+        fanAngle: 0,
+        lastFrameTime: 0
+      };
+
+      // Web Audio API synthesizer for subtle mechanical clicks
+      const audioEngine = {
+        ctx: null,
+
+        ensureContext() {
+          if (!state.soundEnabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            return this.ctx;
+          } catch (err) {
+            return null;
+          }
+        },
+
+        /**
+         * Plays a crisp, subtle mechanical snap/click
+         * @param {number} pitchHz - Base resonant frequency
+         * @param {number} durationSec - Short impulse length
+         */
+        playClick(pitchHz = 1150, durationSec = 0.028) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          try {
+            const now = ctx.currentTime;
+
+            // Short filtered noise burst for tactile plastic/relay transient
+            const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+            const noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+            const channelData = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < sampleCount; i++) {
+              const decay = Math.pow(1 - i / sampleCount, 2.6);
+              channelData[i] = (Math.random() * 2 - 1) * decay;
+            }
+
+            const noiseSource = ctx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+
+            const bandpass = ctx.createBiquadFilter();
+            bandpass.type = 'bandpass';
+            bandpass.frequency.setValueAtTime(pitchHz, now);
+            bandpass.Q.setValueAtTime(2.8, now);
+
+            const gainNode = ctx.createGain();
+            gainNode.gain.setValueAtTime(0.18, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+            noiseSource.connect(bandpass);
+            bandpass.connect(gainNode);
+            gainNode.connect(ctx.destination);
+
+            noiseSource.start(now);
+            noiseSource.stop(now + durationSec);
+          } catch (err) {
+            // Ignore audio playback errors if blocked by browser policy
+          }
+        }
+      };
+
+      // Cache DOM references
+      const dom = {
+        rockerGrid: document.getElementById('rockerSwitchesGrid'),
+        regulatorBezel: document.getElementById('regulatorBezel'),
+        regulatorKnob: document.getElementById('regulatorKnob'),
+        regulatorPointer: document.getElementById('regulatorPointer'),
+        regulatorTicksSvg: document.getElementById('regulatorTicksSvg'),
+        regulatorStepBadge: document.getElementById('regulatorStepBadge'),
+        stepButtons: Array.from(document.querySelectorAll('.step-pill')),
+
+        usbAPortBtn: document.getElementById('usbAPortBtn'),
+        usbCPortBtn: document.getElementById('usbCPortBtn'),
+        usbATongue: document.getElementById('usbATongue'),
+        usbCPin: document.getElementById('usbCPin'),
+        usbAConnectHint: document.getElementById('usbAConnectHint'),
+        usbCConnectHint: document.getElementById('usbCConnectHint'),
+        chargerPowerPill: document.getElementById('chargerPowerPill'),
+        chargerStatusDot: document.getElementById('chargerStatusDot'),
+        chargerStatusLabel: document.getElementById('chargerStatusLabel'),
+        chargingDetailText: document.getElementById('chargingDetailText'),
+        chargingWattageText: document.getElementById('chargingWattageText'),
+        chargingProgressBar: document.getElementById('chargingProgressBar'),
+
+        fanBladesGroup: document.getElementById('fanBladesGroup'),
+        fanRpmLabel: document.getElementById('fanRpmLabel'),
+        roomLampGlow: document.getElementById('roomLampGlow'),
+        ambientModeBadge: document.getElementById('ambientModeBadge'),
+        previewMainLightDot: document.getElementById('previewMainLightDot'),
+        previewAccentLightDot: document.getElementById('previewAccentLightDot'),
+        previewExhaustDot: document.getElementById('previewExhaustDot'),
+        previewChargerDot: document.getElementById('previewChargerDot'),
+
+        activeCountBadge: document.getElementById('activeCountBadge'),
+        statusFanValue: document.getElementById('statusFanValue'),
+        statusLoadsValue: document.getElementById('statusLoadsValue'),
+        statusChargeValue: document.getElementById('statusChargeValue'),
+
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundOnIcon: document.getElementById('soundOnIcon'),
+        soundOffIcon: document.getElementById('soundOffIcon'),
+        soundLabel: document.getElementById('soundLabel'),
+        resetBoardBtn: document.getElementById('resetBoardBtn')
+      };
+
+      const switchDomRefs = {};
+
+      /**
+       * Builds the 4 tactile rocker switches inside the modular gang bay
+       */
+      function renderRockerSwitches() {
+        dom.rockerGrid.innerHTML = '';
+
+        SWITCH_CONFIGS.forEach((cfg) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'flex flex-col items-center';
+
+          const well = document.createElement('div');
+          well.className = 'rocker-well';
+
+          const paddle = document.createElement('button');
+          paddle.type = 'button';
+          paddle.className = 'rocker-paddle';
+          paddle.id = `switch-${cfg.id}`;
+          paddle.setAttribute('aria-pressed', String(state.switches[cfg.id]));
+          paddle.setAttribute('aria-label', `${cfg.label} switch`);
+
+          // Top LED indicator & I mark
+          const topRow = document.createElement('div');
+          topRow.className = 'w-full flex items-center justify-between px-1';
+
+          const ledDot = document.createElement('span');
+          ledDot.className = 'led-dot' + (state.switches[cfg.id] ? ' is-on' : '');
+          ledDot.setAttribute('aria-hidden', 'true');
+
+          const iMark = document.createElement('span');
+          iMark.className = 'text-[9px] font-bold tracking-tighter text-stone-400';
+          iMark.textContent = 'I';
+
+          topRow.appendChild(ledDot);
+          topRow.appendChild(iMark);
+
+          // Center tactile hinge groove
+          const hinge = document.createElement('div');
+          hinge.className = 'rocker-hinge-line';
+          hinge.setAttribute('aria-hidden', 'true');
+
+          // Bottom O mark
+          const bottomRow = document.createElement('div');
+          bottomRow.className = 'w-full flex items-center justify-end px-1';
+          const oMark = document.createElement('span');
+          oMark.className = 'text-[9px] font-bold tracking-tighter text-stone-400';
+          oMark.textContent = 'O';
+          bottomRow.appendChild(oMark);
+
+          paddle.appendChild(topRow);
+          paddle.appendChild(hinge);
+          paddle.appendChild(bottomRow);
+
+          paddle.addEventListener('click', () => {
+            toggleSwitch(cfg.id);
+          });
+
+          const labelEl = document.createElement('span');
+          labelEl.className = 'mt-2.5 text-xs font-medium text-stone-700 text-center leading-tight';
+          labelEl.textContent = cfg.label;
+
+          well.appendChild(paddle);
+          wrapper.appendChild(well);
+          wrapper.appendChild(labelEl);
+          dom.rockerGrid.appendChild(wrapper);
+
+          switchDomRefs[cfg.id] = { paddle, ledDot, labelEl };
+        });
+      }
+
+      /**
+       * Renders radial tick marks and step numbers (0 to 5) around the rotary regulator dial
+       */
+      function renderRegulatorTicks() {
+        const svgNS = 'http://www.w3.org/2000/svg';
+        dom.regulatorTicksSvg.innerHTML = '';
+
+        const cx = 78;
+        const cy = 78;
+        const outerR = 71;
+        const innerR = 63;
+        const labelR = 54;
+
+        for (let step = 0; step <= MAX_STEP; step++) {
+          const deg = MIN_ANGLE + step * STEP_ANGLE;
+          // Convert dial angle (0deg = straight up / -90deg in standard polar math)
+          const rad = ((deg - 90) * Math.PI) / 180;
+
+          const x1 = cx + innerR * Math.cos(rad);
+          const y1 = cy + innerR * Math.sin(rad);
+          const x2 = cx + outerR * Math.cos(rad);
+          const y2 = cy + outerR * Math.sin(rad);
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x1.toFixed(2));
+          line.setAttribute('y1', y1.toFixed(2));
+          line.setAttribute('x2', x2.toFixed(2));
+          line.setAttribute('y2', y2.toFixed(2));
+          line.setAttribute('stroke', step === state.fanStep ? '#d97706' : '#9ca3af');
+          line.setAttribute('stroke-width', step === state.fanStep ? '2.6' : '1.6');
+          line.setAttribute('stroke-linecap', 'round');
+          dom.regulatorTicksSvg.appendChild(line);
+
+          // Step number label outside tick
+          const lx = cx + labelR * Math.cos(rad);
+          const ly = cy + labelR * Math.sin(rad);
+          const text = document.createElementNS(svgNS, 'text');
+          text.setAttribute('x', lx.toFixed(2));
+          text.setAttribute('y', ly.toFixed(2));
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dominant-baseline', 'central');
+          text.setAttribute('font-size', '9.5');
+          text.setAttribute('font-weight', step === state.fanStep ? '700' : '600');
+          text.setAttribute('fill', step === state.fanStep ? '#b45309' : '#6b7280');
+          text.textContent = String(step);
+          dom.regulatorTicksSvg.appendChild(text);
+        }
+      }
+
+      /**
+       * Toggles a rocker switch by key
+       */
+      function toggleSwitch(key) {
+        if (!Object.prototype.hasOwnProperty.call(state.switches, key)) return;
+        const nextState = !state.switches[key];
+        state.switches[key] = nextState;
+
+        // Distinct pitch for ON vs OFF click
+        audioEngine.playClick(nextState ? 1320 : 880, 0.03);
+        syncUI();
+      }
+
+      /**
+       * Updates fan speed regulator step (clamped between 0 and MAX_STEP)
+       */
+      function setFanStep(nextStep, playSound = true) {
+        const clamped = Math.max(0, Math.min(MAX_STEP, Math.round(nextStep)));
+        const changed = clamped !== state.fanStep;
+        state.fanStep = clamped;
+
+        if (changed && playSound) {
+          audioEngine.playClick(950 + clamped * 110, 0.022);
+        }
+
+        syncUI();
+      }
+
+      /**
+       * Computes nearest regulator step from pointer coordinates relative to knob center
+       */
+      function updateStepFromPointer(clientX, clientY) {
+        const rect = dom.regulatorBezel.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        const dx = clientX - centerX;
+        const dy = clientY - centerY;
+
+        // Angle in degrees where 0 is straight up (12 o'clock), clockwise positive, counter-clockwise negative
+        let degFromTop = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        if (degFromTop > 180) degFromTop -= 360;
+
+        // Clamp angle within [-135, +135]
+        const clampedDeg = Math.max(MIN_ANGLE, Math.min(-MIN_ANGLE, degFromTop));
+        const normalized = (clampedDeg - MIN_ANGLE) / (STEP_ANGLE * MAX_STEP);
+        const step = Math.round(normalized * MAX_STEP);
+        setFanStep(step, true);
+      }
+
+      /**
+       * Attaches drag, wheel, keyboard, and step-button listeners to the rotary regulator
+       */
+      function bindRegulatorInteractions() {
+        // Pointer down on knob
+        dom.regulatorKnob.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          state.isDraggingDial = true;
+          dom.regulatorKnob.classList.add('dragging');
+          dom.regulatorKnob.setPointerCapture(e.pointerId);
+          updateStepFromPointer(e.clientX, e.clientY);
+        });
+
+        dom.regulatorKnob.addEventListener('pointermove', (e) => {
+          if (!state.isDraggingDial) return;
+          updateStepFromPointer(e.clientX, e.clientY);
+        });
+
+        const endDrag = (e) => {
+          if (!state.isDraggingDial) return;
+          state.isDraggingDial = false;
+          dom.regulatorKnob.classList.remove('dragging');
+          if (e && e.pointerId !== undefined && dom.regulatorKnob.hasPointerCapture(e.pointerId)) {
+            dom.regulatorKnob.releasePointerCapture(e.pointerId);
+          }
+        };
+
+        dom.regulatorKnob.addEventListener('pointerup', endDrag);
+        dom.regulatorKnob.addEventListener('pointercancel', endDrag);
+
+        // Mouse wheel step adjustment over bezel
+        dom.regulatorBezel.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const direction = e.deltaY < 0 ? 1 : -1;
+            setFanStep(state.fanStep + direction, true);
+          },
+          { passive: false }
+        );
+
+        // Keyboard arrow & Home/End support
+        dom.regulatorKnob.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            setFanStep(state.fanStep + 1, true);
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            setFanStep(state.fanStep - 1, true);
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            setFanStep(0, true);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            setFanStep(MAX_STEP, true);
+          }
+        });
+
+        // Direct step pills (0..5)
+        dom.stepButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetStep = Number(btn.dataset.step);
+            setFanStep(targetStep, true);
+          });
+        });
+      }
+
+      /**
+       * Binds USB-A and USB-C port plug/unplug interactions
+       */
+      function bindChargingInteractions() {
+        dom.usbAPortBtn.addEventListener('click', () => {
+          state.usbAPlugged = !state.usbAPlugged;
+          audioEngine.playClick(state.usbAPlugged ? 1240 : 820, 0.025);
+          syncUI();
+        });
+
+        dom.usbCPortBtn.addEventListener('click', () => {
+          state.usbCPlugged = !state.usbCPlugged;
+          audioEngine.playClick(state.usbCPlugged ? 1380 : 860, 0.025);
+          syncUI();
+        });
+      }
+
+      /**
+       * Binds audio mute toggle and reset button
+       */
+      function bindUtilityControls() {
+        dom.soundToggleBtn.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          dom.soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+          if (state.soundEnabled) {
+            audioEngine.playClick(1200, 0.025);
+          }
+          syncUI();
+        });
+
+        dom.resetBoardBtn.addEventListener('click', () => {
+          state.switches.mainLight = false;
+          state.switches.accentLamp = false;
+          state.switches.exhaustAc = false;
+          state.switches.chargerPower = true;
+          state.fanStep = 0;
+          state.usbAPlugged = false;
+          state.usbCPlugged = false;
+          audioEngine.playClick(900, 0.03);
+          syncUI();
+        });
+      }
+
+      /**
+       * Synchronizes all visual elements with current application state
+       */
+      function syncUI() {
+        // 1. Rocker switches & LEDs
+        SWITCH_CONFIGS.forEach((cfg) => {
+          const isOn = state.switches[cfg.id];
+          const ref = switchDomRefs[cfg.id];
+          if (ref) {
+            ref.paddle.setAttribute('aria-pressed', String(isOn));
+            ref.ledDot.classList.toggle('is-on', isOn);
+          }
+        });
+
+        // 2. Rotary regulator knob & step pills
+        const knobAngle = MIN_ANGLE + state.fanStep * STEP_ANGLE;
+        dom.regulatorKnob.style.transform = `rotate(${knobAngle}deg)`;
+        dom.regulatorKnob.setAttribute('aria-valuenow', String(state.fanStep));
+        dom.regulatorKnob.setAttribute('aria-valuetext', `Speed ${state.fanStep} (${STEP_LABELS[state.fanStep]})`);
+
+        dom.regulatorPointer.classList.toggle('active-glow', state.fanStep > 0);
+        dom.regulatorStepBadge.textContent = `Speed ${state.fanStep} · ${STEP_LABELS[state.fanStep]}`;
+
+        if (state.fanStep > 0) {
+          dom.regulatorStepBadge.className =
+            'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 transition';
+        } else {
+          dom.regulatorStepBadge.className =
+            'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-200/80 text-stone-700 transition';
+        }
+
+        dom.stepButtons.forEach((btn) => {
+          const stepNum = Number(btn.dataset.step);
+          const isSelected = stepNum === state.fanStep;
+          if (isSelected) {
+            btn.className =
+              'step-pill py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white shadow-xs transition cursor-pointer';
+          } else {
+            btn.className =
+              'step-pill py-1.5 rounded-lg text-xs font-semibold bg-white/85 hover:bg-white text-stone-700 border border-stone-300/70 transition cursor-pointer';
+          }
+        });
+
+        renderRegulatorTicks();
+
+        // 3. USB Charging Unit state
+        const busPowered = state.switches.chargerPower;
+        const usbAActive = busPowered && state.usbAPlugged;
+        const usbCActive = busPowered && state.usbCPlugged;
+        const anyDevicePlugged = state.usbAPlugged || state.usbCPlugged;
+        const anyCharging = usbAActive || usbCActive;
+
+        dom.usbAPortBtn.setAttribute('aria-pressed', String(state.usbAPlugged));
+        dom.usbCPortBtn.setAttribute('aria-pressed', String(state.usbCPlugged));
+
+        dom.usbATongue.classList.toggle('powered', usbAActive);
+        dom.usbCPin.classList.toggle('powered', usbCActive);
+
+        dom.usbAConnectHint.textContent = state.usbAPlugged
+          ? usbAActive ? 'Charging · 18W' : 'Plugged · Bus Off'
+          : 'Tap to plug device';
+        dom.usbAConnectHint.className =
+          'mt-2 text-[10px] font-medium ' +
+          (usbAActive ? 'text-sky-600 font-semibold' : state.usbAPlugged ? 'text-amber-600' : 'text-stone-400');
+
+        dom.usbCConnectHint.textContent = state.usbCPlugged
+          ? usbCActive ? 'Fast Charging · 45W' : 'Plugged · Bus Off'
+          : 'Tap to plug device';
+        dom.usbCConnectHint.className =
+          'mt-2 text-[10px] font-medium ' +
+          (usbCActive ? 'text-emerald-600 font-semibold' : state.usbCPlugged ? 'text-amber-600' : 'text-stone-400');
+
+        let watts = 0;
+        if (usbAActive) watts += 18;
+        if (usbCActive) watts += 45;
+
+        if (anyCharging) {
+          dom.chargerPowerPill.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 transition';
+          dom.chargerStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 charge-pulse-dot';
+          dom.chargerStatusLabel.textContent = 'Charging';
+
+          const activePorts = [];
+          if (usbAActive) activePorts.push('USB-A');
+          if (usbCActive) activePorts.push('USB-C PD');
+          dom.chargingDetailText.textContent = `Delivering power via ${activePorts.join(' + ')}`;
+          dom.chargingWattageText.textContent = `${watts.toFixed(1)} W`;
+          dom.chargingWattageText.className = 'font-semibold text-emerald-700 tabular-nums';
+
+          const widthPct = Math.min(100, Math.round((watts / 63) * 100));
+          dom.chargingProgressBar.style.width = `${widthPct}%`;
+          dom.chargingProgressBar.className =
+            'h-full rounded-full bg-emerald-500 transition-all duration-300 current-flow-bar';
+        } else if (!busPowered && anyDevicePlugged) {
+          dom.chargerPowerPill.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 transition';
+          dom.chargerStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          dom.chargerStatusLabel.textContent = 'Bus Off';
+          dom.chargingDetailText.textContent = 'Turn on Charger Bus switch to supply power';
+          dom.chargingWattageText.textContent = '0.0 W';
+          dom.chargingWattageText.className = 'font-semibold text-stone-500 tabular-nums';
+          dom.chargingProgressBar.style.width = '0%';
+          dom.chargingProgressBar.className = 'h-full w-0 rounded-full bg-emerald-500 transition-all duration-300';
+        } else {
+          dom.chargerPowerPill.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ' +
+            (busPowered ? 'bg-sky-100 text-sky-800' : 'bg-stone-200/80 text-stone-600') +
+            ' transition';
+          dom.chargerStatusDot.className =
+            'w-2 h-2 rounded-full ' + (busPowered ? 'bg-sky-500' : 'bg-stone-400');
+          dom.chargerStatusLabel.textContent = busPowered ? 'Ready' : 'Standby';
+          dom.chargingDetailText.textContent = busPowered
+            ? 'Ports energized · Connect a device'
+            : 'Charger bus switched off';
+          dom.chargingWattageText.textContent = '0.0 W';
+          dom.chargingWattageText.className = 'font-semibold text-stone-500 tabular-nums';
+          dom.chargingProgressBar.style.width = '0%';
+          dom.chargingProgressBar.className = 'h-full w-0 rounded-full bg-emerald-500 transition-all duration-300';
+        }
+
+        // 4. Live Room Preview & Status Strip
+        const mainOn = state.switches.mainLight;
+        const accentOn = state.switches.accentLamp;
+        const exhaustOn = state.switches.exhaustAc;
+        const chargerOn = state.switches.chargerPower;
+
+        dom.previewMainLightDot.className =
+          'w-2.5 h-2.5 rounded-full transition ' +
+          (mainOn ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]' : 'bg-stone-300');
+        dom.previewAccentLightDot.className =
+          'w-2.5 h-2.5 rounded-full transition ' +
+          (accentOn ? 'bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.85)]' : 'bg-stone-300');
+        dom.previewExhaustDot.className =
+          'w-2.5 h-2.5 rounded-full transition ' +
+          (exhaustOn ? 'bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.8)]' : 'bg-stone-300');
+        dom.previewChargerDot.className =
+          'w-2.5 h-2.5 rounded-full transition ' +
+          (chargerOn ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]' : 'bg-stone-300');
+
+        // Ambient room glow responds to Main Light & Accent Lamp
+        if (mainOn && accentOn) {
+          dom.roomLampGlow.style.opacity = '0.95';
+          dom.roomLampGlow.style.transform = 'scale(1.12)';
+          dom.ambientModeBadge.textContent = 'Bright & Warm';
+        } else if (mainOn) {
+          dom.roomLampGlow.style.opacity = '0.7';
+          dom.roomLampGlow.style.transform = 'scale(1.02)';
+          dom.ambientModeBadge.textContent = 'Main Lit';
+        } else if (accentOn) {
+          dom.roomLampGlow.style.opacity = '0.45';
+          dom.roomLampGlow.style.transform = 'scale(0.95)';
+          dom.ambientModeBadge.textContent = 'Cozy Accent';
+        } else {
+          dom.roomLampGlow.style.opacity = '0';
+          dom.roomLampGlow.style.transform = 'scale(0.85)';
+          dom.ambientModeBadge.textContent = 'Calm Room';
+        }
+
+        // Fan RPM readout
+        const rpm = STEP_RPM[state.fanStep];
+        dom.fanRpmLabel.textContent =
+          state.fanStep === 0 ? '0 RPM · Idle' : `${rpm} RPM · Step ${state.fanStep}`;
+
+        // Active loads summary
+        const activeLoads = [];
+        if (mainOn) activeLoads.push('Main Light');
+        if (accentOn) activeLoads.push('Accent Lamp');
+        if (exhaustOn) activeLoads.push('Exhaust/AC');
+        if (state.fanStep > 0) activeLoads.push(`Fan (${STEP_LABELS[state.fanStep]})`);
+        if (anyCharging) activeLoads.push(`USB (${watts}W)`);
+
+        dom.activeCountBadge.textContent = `${activeLoads.length} Active`;
+        dom.statusFanValue.textContent = `Step ${state.fanStep} / ${MAX_STEP} (${STEP_LABELS[state.fanStep]})`;
+        dom.statusLoadsValue.textContent = activeLoads.length > 0 ? activeLoads.join(', ') : 'None';
+        dom.statusChargeValue.textContent = anyCharging
+          ? `Active (${watts.toFixed(1)}W)`
+          : busPowered
+          ? 'Ready (0.0W)'
+          : 'Bus Off (0.0W)';
+
+        // 5. Sound toggle button appearance
+        dom.soundOnIcon.classList.toggle('hidden', !state.soundEnabled);
+        dom.soundOffIcon.classList.toggle('hidden', state.soundEnabled);
+        dom.soundLabel.textContent = state.soundEnabled ? 'Click Sound: On' : 'Click Sound: Muted';
+      }
+
+      /**
+       * Smooth animation loop for the ceiling fan blades based on current fanStep
+       */
+      function animateFan(timestamp) {
+        if (!state.lastFrameTime) {
+          state.lastFrameTime = timestamp;
+        }
+        const dtSec = Math.min(0.1, (timestamp - state.lastFrameTime) / 1000);
+        state.lastFrameTime = timestamp;
+
+        // Convert step (0..5) into degrees per second
+        const degPerSec = state.fanStep * 155;
+        if (degPerSec > 0) {
+          state.fanAngle = (state.fanAngle + degPerSec * dtSec) % 360;
+          dom.fanBladesGroup.style.transform = `rotate(${state.fanAngle.toFixed(2)}deg)`;
+        }
+
+        requestAnimationFrame(animateFan);
+      }
+
+      // Initialize application on DOM ready
+      function init() {
+        renderRockerSwitches();
+        renderRegulatorTicks();
+        bindRegulatorInteractions();
+        bindChargingInteractions();
+        bindUtilityControls();
+        syncUI();
+        requestAnimationFrame(animateFan);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -141,40 +141,25 @@
             background-color: rgba(99, 102, 241, 0.24);
         }
 
-        .btn-editor {
-            background-color: var(--primary);
-            color: #ffffff;
-        }
-
-        .btn-editor:hover {
-            background-color: var(--primary-hover);
-        }
-
+        /* Isolated stage: block flow so child layouts aren't squeezed */
         .ui-preview-stage {
+            display: block;
             width: 100%;
-            min-height: 220px;
-            padding: 2.5rem 1.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            min-height: 260px;
+            padding: 1rem;
             background-color: #0b1120;
             background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px);
             background-size: 18px 18px;
         }
 
-        .ui-preview-inner {
+        .ui-preview-frame {
+            display: block;
             width: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .meta-card {
-            background: var(--surface);
-            padding: 1.75rem 2rem;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.15);
+            min-height: 240px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            overflow: hidden;
         }
 
         /* Footer Styles */
@@ -287,7 +272,6 @@
 <body>
 
     <div class="container">
-        <!-- Main Content Area where component details will render -->
         <div id="main-content-area">
             <div style="text-align: center; padding: 4rem; color: var(--text-muted);">
                 <i class="fa-solid fa-spinner fa-spin" style="font-size: 2.5rem; margin-bottom: 1rem;"></i>
@@ -296,37 +280,21 @@
         </div>
     </div>
 
-
-    <!-- <div class="meta-card">
-        <h3 style="margin-top: 0; color: #f1f5f9;">Component Source Files</h3>
-        <ul style="line-height: 2; padding-left: 1.2rem; margin-bottom: 0;">
-            <li>HTML File: <code>${component.htmlFile}</code></li>
-            <li>CSS File: <code>${component.cssFile}</code></li>
-            <li>JS File: <code>${component.jsFile}</code></li>
-            <li>Route Name: <code>${component.routeName}</code></li>
-        </ul>
-    </div> -->
-
-
     <footer class="modern-footer">
         <div class="footer-container">
-
-            <!-- Quick Links -->
             <div>
                 <h3 class="footer-col-title">Quick Links</h3>
                 <ul class="footer-list">
                     <li><a href="index.html" class="footer-link">DevUIKit</a></li>
                     <li><a href="https://jsonexcel.online" class="footer-link">Json Formatter Tool</a></li>
                     <li><a href="https://abk123456.github.io/Portfolio/" class="footer-link">Abkar</a></li>
-                    <li><a href="https://downloadpdf.online/index.html" class="footer-link">Quick Conversion Tool</a>
-                    </li>
+                    <li><a href="https://downloadpdf.online/index.html" class="footer-link">Quick Conversion Tool</a></li>
                     <li><a href="https://abk123456.github.io/DevUIKit/" class="footer-link">Multi Web Tool</a></li>
                     <li><a href="https://iampic.runasp.net/home" class="footer-link">Download Free Media</a></li>
                     <li><a href="http://socialviewtracker.runasp.net" class="footer-link">Find Your Channel</a></li>
                 </ul>
             </div>
 
-            <!-- More Pages -->
             <div>
                 <h3 class="footer-col-title">More Pages</h3>
                 <ul class="footer-list">
@@ -337,7 +305,6 @@
                 </ul>
             </div>
 
-            <!-- Explore & Portfolio Hover Dropdown -->
             <div>
                 <h3 class="footer-col-title">Explore</h3>
                 <ul class="footer-list">
@@ -355,10 +322,8 @@
                     </li>
                 </ul>
             </div>
-
         </div>
 
-        <!-- Copyright Line -->
         <div class="footer-bottom">
             <div class="footer-bottom-inner">
                 <p class="footer-copy">© <span class="FooterYear"></span> Build by AbK. All rights reserved.</p>
@@ -370,36 +335,104 @@
     <script>
         let componentsData = [];
 
-        async function copyComponentCode(buttonEl, component) {
-            var HTML = "";
+        async function fetchTextSafe(url) {
+            if (!url) return "";
             try {
-                const res = await fetch(component.htmlFile);
-                if (!res.ok) {
-                    throw new Error(`HTTP ${res.status} loading ${component.htmlFile}`);
-                }
-                HTML = await res.text();
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+                return await res.text();
             } catch (err) {
-                console.error("Failed to load component HTML:", err);
+                console.warn(`Could not load ${url}:`, err);
+                return "";
             }
+        }
 
-            const snippet = HTML || component.code || component.htmlSnippet || `<!-- ${component.title} (${component.routeName}) -->\n<div class="${component.routeName}"></div>`;
+        function escapeClosingScript(jsCode) {
+            return (jsCode || "").replace(/<\/script>/gi, "<\\/script>");
+        }
 
-            navigator.clipboard.writeText(snippet).then(() => {
-                const originalHtml = buttonEl.innerHTML;
-                buttonEl.classList.add('copied');
-                buttonEl.innerHTML = `<i class="fa-solid fa-check"></i><span>Copied!</span>`;
-                setTimeout(() => {
-                    buttonEl.classList.remove('copied');
-                    buttonEl.innerHTML = originalHtml;
-                }, 1800);
-            }).catch(() => {
-                alert('Unable to copy automatically.');
+        // Completely independent document inside the iframe: no parent CSS rules or variables leak in
+        function buildIframeSrcdoc(htmlContent, cssContent, jsContent, baseHref) {
+            const baseTag = baseHref ? `<base href="${baseHref}">` : "";
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    ${baseTag}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            overflow: hidden;
+        }
+        #iframe-canvas {
+            width: 100%;
+            min-height: 220px;
+            padding: 1rem;
+        }
+        ${cssContent}
+    </style>
+</head>
+<body>
+    <div id="iframe-canvas">
+        ${htmlContent}
+    </div>
+    <script>
+        ${escapeClosingScript(jsContent)}
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function syncIframeHeight(frame) {
+            try {
+                const doc = frame.contentDocument || frame.contentWindow.document;
+                const canvas = doc.getElementById("iframe-canvas");
+                const contentHeight = canvas
+                    ? canvas.scrollHeight
+                    : (doc.body ? doc.body.scrollHeight : 240);
+                frame.style.height = `${Math.max(240, contentHeight + 8)}px`;
+            } catch (_) {
+                frame.style.height = "320px";
+            }
+        }
+
+        function mountPreviewFrame(stageEl, srcdoc) {
+            stageEl.innerHTML = `<iframe id="ui-preview-frame" class="ui-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>`;
+            const frame = document.getElementById("ui-preview-frame");
+            frame.srcdoc = srcdoc;
+
+            frame.addEventListener("load", () => {
+                syncIframeHeight(frame);
+                setTimeout(() => syncIframeHeight(frame), 150);
             });
         }
 
-        // Function to render the matched component
+        async function copyComponentCode(buttonEl, component) {
+            const htmlText = await fetchTextSafe(component.htmlFile);
+            const snippet = htmlText || component.code || component.htmlSnippet || `<!-- ${component.title} (${component.routeName}) -->\n<div class="${component.routeName}"></div>`;
+
+            navigator.clipboard.writeText(snippet).then(() => {
+                const originalHtml = buttonEl.innerHTML;
+                buttonEl.classList.add("copied");
+                buttonEl.innerHTML = `<i class="fa-solid fa-check"></i><span>Copied!</span>`;
+                setTimeout(() => {
+                    buttonEl.classList.remove("copied");
+                    buttonEl.innerHTML = originalHtml;
+                }, 1800);
+            }).catch(() => {
+                alert("Unable to copy automatically.");
+            });
+        }
+
         async function renderMatchedComponent(component) {
-            const mainContentEl = document.getElementById('main-content-area');
+            const mainContentEl = document.getElementById("main-content-area");
 
             if (!component) {
                 mainContentEl.innerHTML = `
@@ -415,23 +448,23 @@
 
             const devUiPageHref = `https://abk123456.github.io/EditorTool/QuickWebTool.html`;
 
-            var HTMLContent = "";
+            const [rawHtml, cssContent, jsContent] = await Promise.all([
+                fetchTextSafe(component.htmlFile),
+                fetchTextSafe(component.cssFile),
+                fetchTextSafe(component.jsFile)
+            ]);
 
-            try {
-                const res = await fetch(component.htmlFile);
-                if (!res.ok) {
-                    throw new Error(`HTTP ${res.status} loading ${component.htmlFile}`);
-                }
-                HTMLContent = await res.text();
-            } catch (err) {
-                console.error("Failed to load component HTML:", err);
-            }
+            const previewMarkup = rawHtml || `
+                <div style="padding: 1rem 1.5rem; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc;">
+                    ${component.title} Preview
+                </div>
+            `;
 
-            const previewMarkup = HTMLContent || `
-  <div style="padding: 1rem 1.5rem; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc;">
-    ${component.title} Preview
-  </div>
-`;
+            const baseHref = component.htmlFile
+                ? new URL(component.htmlFile, window.location.href).href.replace(/[^/]*$/, "")
+                : window.location.href.replace(/[^/]*$/, "");
+
+            const srcdoc = buildIframeSrcdoc(previewMarkup, cssContent, jsContent, baseHref);
 
             mainContentEl.innerHTML = `
                 <div class="component-detail-view">
@@ -440,7 +473,6 @@
                     <h1 style="margin: 0.5rem 0 0.75rem 0; font-size: 2.2rem;">${component.title}</h1>
                     <p style="font-size: 1.05rem; color: var(--text-muted); margin-bottom: 1.75rem; line-height: 1.6;">${component.description}</p>
 
-                    <!-- Full-Width UI Showcase Box -->
                     <div class="ui-showcase-box">
                         <div class="ui-showcase-header">
                             <div class="ui-showcase-title">
@@ -448,6 +480,10 @@
                                 <span>Live UI Preview</span>
                             </div>
                             <div class="ui-showcase-actions">
+                                <button type="button" id="replay-anim-btn" class="btn btn-copy" title="Replay animation">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                    <span>Replay</span>
+                                </button>
                                 <button type="button" id="copy-component-btn" class="btn btn-copy" title="Copy component code">
                                     <i class="fa-regular fa-copy"></i>
                                     <span>Copy</span>
@@ -458,29 +494,29 @@
                                 </a>
                             </div>
                         </div>
-                        <div class="ui-preview-stage">
-                            <div id="ui-preview-container" class="ui-preview-inner">
-                                ${previewMarkup}
-                            </div>
-                        </div>
+                        <div id="ui-preview-stage" class="ui-preview-stage"></div>
                     </div>
-
-                    
                 </div>
             `;
 
-            const copyBtn = document.getElementById('copy-component-btn');
-            copyBtn.addEventListener('click', () => copyComponentCode(copyBtn, component));
+            const stageEl = document.getElementById("ui-preview-stage");
+            mountPreviewFrame(stageEl, srcdoc);
+
+            document.getElementById("replay-anim-btn").addEventListener("click", () => {
+                mountPreviewFrame(stageEl, srcdoc);
+            });
+
+            const copyBtn = document.getElementById("copy-component-btn");
+            copyBtn.addEventListener("click", () => copyComponentCode(copyBtn, component));
         }
 
-        // Main execution flow on page load
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.FooterYear').forEach(el => {
+        document.addEventListener("DOMContentLoaded", () => {
+            document.querySelectorAll(".FooterYear").forEach(el => {
                 el.textContent = new Date().getFullYear();
             });
 
             const urlParams = new URLSearchParams(window.location.search);
-            const searchValue = (urlParams.get('p') || urlParams.get('search') || urlParams.get('name') || urlParams.get('route') || '').toLowerCase().trim();
+            const searchValue = (urlParams.get("p") || urlParams.get("search") || urlParams.get("name") || urlParams.get("route") || "").toLowerCase().trim();
 
             fetch("devuikitobject.json")
                 .then(res => {
@@ -507,7 +543,7 @@
                 })
                 .catch(error => {
                     console.error("Failed to fetch devuikitobject.json:", error);
-                    document.getElementById('main-content-area').innerHTML = `
+                    document.getElementById("main-content-area").innerHTML = `
                         <div style="text-align: center; padding: 4rem; color: #ef4444;">
                             <i class="fa-solid fa-circle-xmark" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                             <h2>Failed to load data</h2>
